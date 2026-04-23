@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Add Surgery Note{% endblock %}
+{% block content %}
+<div class="ph au">
+  <div>
+    <div class="ph-eye">{{ session.hospital_short }}</div>
+    <h1 class="ph-title">Add Surgery Note</h1>
+    <div class="ph-sub">Record surgical procedure</div>
+  </div>
+</div>
+
+<div class="card au2" style="max-width:600px;">
+  <div class="ch"><span class="ct">New Surgery Record</span></div>
+  <form method="POST" class="cb">
+    <div class="form-group">
+      <label class="form-label">Patient</label>
+      <select name="patient_id" class="form-control" required>
+        <option value="">Select a patient...</option>
+        {% for p in patients %}
+        <option value="{{ p.id }}">{{ p.name }} ({{ p.id }})</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Procedure</label>
+      <input type="text" name="procedure" class="form-control" placeholder="e.g., Appendectomy" required>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Surgical Team</label>
+      <input type="text" name="team" class="form-control" placeholder="Names of surgical team members">
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+      <div class="form-group">
+        <label class="form-label">Duration (minutes)</label>
+        <input type="number" name="duration" class="form-control" placeholder="e.g., 60">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Anesthesia Type</label>
+        <select name="anesthesia" class="form-control">
+          <option value="General">General Anesthesia</option>
+          <option value="Regional">Regional Anesthesia</option>
+          <option value="Local">Local Anesthesia</option>
+          <option value="Spinal">Spinal Anesthesia</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Intraoperative Findings</label>
+      <textarea name="findings" class="form-control" rows="3" placeholder="What was found during surgery"></textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Complications</label>
+      <textarea name="complications" class="form-control" rows="2" placeholder="Any intraoperative or immediate postoperative complications"></textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Outcome</label>
+      <textarea name="outcome" class="form-control" rows="2" placeholder="Procedure outcome and patient condition at end of surgery"></textarea>
+    </div>
+
+    <div style="display:flex;gap:.75rem;margin-top:1.5rem;">
+      <button type="submit" class="btn btn-p">Add Surgery Note</button>
+      <a href="{{ url_for('surgery') }}" class="btn btn-o">Cancel</a>
+    </div>
+  </form>
+</div>
+
+<style>
+.form-group { margin-bottom: 1.25rem; }
+.form-label { display: block; font-size: .8rem; font-weight: 600; color: var(--text); margin-bottom: .5rem; text-transform: uppercase; letter-spacing: .05em; font-family: 'JetBrains Mono', monospace; }
+.form-control { width: 100%; padding: .75rem .95rem; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--rs); color: var(--text); font-size: .9rem; font-family: inherit; transition: all .2s; }
+.form-control:focus { outline: none; border-color: var(--accent); background: var(--surface3); box-shadow: 0 0 0 3px rgba(82, 161, 255, .1); }
+textarea.form-control { resize: vertical; }
+</style>
+{% endblock %}

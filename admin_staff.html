@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Staff Management{% endblock %}
+{% block content %}
+<div class="ph au">
+  <div>
+    <div class="ph-eye">{{ session.hospital_short }}</div>
+    <h1 class="ph-title">Staff Management</h1>
+    <div class="ph-sub">Manage hospital staff and permissions</div>
+  </div>
+  <div class="ph-acts">
+    <a href="{{ url_for('admin_add_staff') }}" class="btn btn-p btn-s">+ Add Staff Member</a>
+  </div>
+</div>
+
+<div class="card au2">
+  <div class="ch"><span class="ct">Hospital Staff</span></div>
+  {% if staff %}
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Role</th>
+        <th>Department</th>
+        <th>Email</th>
+        <th>Status</th>
+        <th>Permissions</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for member in staff %}
+      <tr>
+        <td><strong>{{ member.name }}</strong></td>
+        <td>{{ member.role }}</td>
+        <td>{{ member.dept }}</td>
+        <td><span class="mono" style="font-size:.8rem;">{{ member.email }}</span></td>
+        <td>
+          {% if member.status == 'active' %}<span class="badge bg">Active</span>
+          {% else %}<span class="badge br">{{ member.status|title }}</span>{% endif %}
+        </td>
+        <td>
+          <div style="display:flex;gap:.3rem;flex-wrap:wrap;">
+            {% for perm in member.permissions %}
+            <span class="pchip">{{ perm }}</span>
+            {% endfor %}
+          </div>
+        </td>
+        <td>
+          <a href="{{ url_for('admin_edit_permissions', staff_id=member.id) }}" class="link-btn">Edit</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty"><div class="ei">👥</div><h3>No staff members</h3><p>Add staff members to manage the hospital</p></div>
+  {% endif %}
+</div>
+
+<style>
+.badge { display: inline-block; padding: .25rem .6rem; border-radius: 999px; font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.badge.bg { background: rgba(52, 211, 153, .15); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, .25); }
+.badge.br { background: rgba(248, 113, 113, .15); color: #fca5a5; border: 1px solid rgba(248, 113, 113, .25); }
+.pchip { display: inline-flex; align-items: center; gap: .35rem; padding: .28rem .7rem; background: var(--surface2); border: 1px solid var(--border); border-radius: 999px; font-size: .74rem; color: var(--dim); }
+.pchip.on { border-color: rgba(52, 211, 153, .25); color: var(--accent3); background: rgba(52, 211, 153, .06); }
+table { width: 100%; border-collapse: collapse; }
+thead { border-bottom: 1px solid var(--border); }
+th { text-align: left; padding: .75rem; font-weight: 600; font-size: .85rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+td { padding: .85rem .75rem; border-bottom: 1px solid var(--border); }
+tbody tr:hover { background: var(--surface2); }
+.link-btn { color: var(--accent); text-decoration: none; font-size: .85rem; font-weight: 600; }
+.link-btn:hover { text-decoration: underline; }
+.mono { font-family: 'JetBrains Mono', monospace; }
+</style>
+{% endblock %}

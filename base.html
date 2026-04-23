@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token }}">
+<title>{% block title %}MedVault{% endblock %} — MedVault</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500&family=Lora:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050810;--surface:#0b0f1e;--surface2:#111829;--surface3:#18203a;--border:rgba(82,161,255,0.1);--border-act:rgba(82,161,255,0.3);--accent:#52a1ff;--accent2:#a78bfa;--accent3:#34d399;--danger:#f87171;--warn:#fbbf24;--text:#e8edf5;--muted:#5a6a85;--dim:#8899b0;--r:14px;--rs:8px;}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:15px;}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(82,161,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(82,161,255,.025) 1px,transparent 1px);background-size:52px 52px;}
+body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 600px 400px at 20% 10%,rgba(82,161,255,.06) 0%,transparent 70%),radial-gradient(ellipse 500px 350px at 80% 80%,rgba(167,139,250,.05) 0%,transparent 70%);}
+.shell{display:grid;grid-template-columns:68px 224px 1fr;min-height:100vh;position:relative;z-index:1;}
+/* Rail */
+.rail{background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;padding:1.25rem 0;gap:.2rem;position:sticky;top:0;height:100vh;}
+.rail-logo{width:40px;height:40px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;margin-bottom:1.5rem;box-shadow:0 0 24px rgba(82,161,255,.4);}
+.ri{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:.72rem;font-family:'JetBrains Mono',monospace;letter-spacing:.08em;cursor:pointer;color:var(--muted);transition:all .15s;text-decoration:none;position:relative;}
+.ri:hover{background:var(--surface2);color:var(--text);}
+.ri.on{background:rgba(82,161,255,.12);color:var(--accent);}
+.ri .tip{position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);background:var(--surface3);border:1px solid var(--border-act);padding:.3rem .75rem;border-radius:6px;font-size:.7rem;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s;font-family:'JetBrains Mono',monospace;}
+.ri:hover .tip{opacity:1;}
+.rail-sp{flex:1;}
+/* Sidebar */
+.sidebar{background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:1.5rem 0;position:sticky;top:0;height:100vh;overflow-y:auto;}
+.sb-head{padding:0 1.25rem 1.25rem;border-bottom:1px solid var(--border);margin-bottom:1rem;}
+.sb-eye{font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--accent);letter-spacing:.15em;text-transform:uppercase;margin-bottom:.3rem;}
+.sb-name{font-size:.92rem;font-weight:700;line-height:1.3;}
+.sb-role{font-size:.68rem;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-top:.15rem;}
+.nav-grp{padding:0 .75rem;margin-bottom:1.5rem;}
+.nav-lbl{font-family:'JetBrains Mono',monospace;font-size:.58rem;color:var(--muted);letter-spacing:.18em;text-transform:uppercase;padding:0 .5rem;margin-bottom:.3rem;}
+.nl{display:flex;align-items:center;gap:.65rem;padding:.58rem .75rem;border-radius:var(--rs);color:var(--dim);font-size:.865rem;font-weight:500;text-decoration:none;transition:all .15s;margin-bottom:2px;border:1px solid transparent;}
+.nl:hover{background:var(--surface2);color:var(--text);}
+.nl.on{background:rgba(82,161,255,.08);color:var(--accent);border-color:rgba(82,161,255,.15);}
+.nl .ic{font-family:'JetBrains Mono',monospace;font-size:.62rem;width:34px;text-align:center;letter-spacing:.06em;color:var(--muted);}
+.nb{margin-left:auto;background:rgba(82,161,255,.15);color:var(--accent);border-radius:999px;padding:1px 7px;font-size:.63rem;font-family:'JetBrains Mono',monospace;}
+.sb-ft{margin-top:auto;padding:1rem .75rem 0;border-top:1px solid var(--border);}
+.ucard{display:flex;align-items:center;gap:.65rem;padding:.65rem .75rem;background:var(--surface2);border:1px solid var(--border);border-radius:var(--rs);}
+.av{width:32px;height:32px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;color:#fff;}
+.av.lg{width:54px;height:54px;font-size:1.1rem;border-radius:14px;}
+.un{font-size:.82rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ud{font-size:.66rem;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+.ib{background:none;border:none;color:var(--muted);cursor:pointer;padding:4px;font-size:.95rem;border-radius:6px;transition:color .15s;}
+.ib:hover{color:var(--danger);}
+/* Main */
+.main{padding:2rem 2.5rem;overflow-y:auto;}
+/* Page head */
+.ph{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:2rem;padding-bottom:1.5rem;border-bottom:1px solid var(--border);}
+.ph-eye{font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--accent);letter-spacing:.15em;text-transform:uppercase;margin-bottom:.3rem;}
+.ph-title{font-size:1.75rem;font-weight:800;letter-spacing:-.03em;}
+.ph-sub{font-size:.81rem;color:var(--muted);margin-top:.3rem;}
+.ph-acts{display:flex;gap:.75rem;align-items:center;}
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:1rem;margin-bottom:2rem;}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.2rem 1.5rem;transition:border-color .2s;}
+.stat:hover{border-color:var(--border-act);}
+.sl{font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-bottom:.45rem;}
+.sv{font-size:2rem;font-weight:800;letter-spacing:-.03em;}
+.sv.bl{color:var(--accent)}.sv.gr{color:var(--accent3)}.sv.pu{color:var(--accent2)}.sv.wa{color:var(--warn)}
+.sm{font-size:.73rem;color:var(--muted);margin-top:.2rem;}
+/* Cards */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:1.5rem;}
+.ch{display:flex;align-items:center;justify-content:space-between;padding:1.1rem 1.5rem;border-bottom:1px solid var(--border);}
+.ct{font-size:.9rem;font-weight:700;}
+.cb{padding:1.5rem;}
+/* Tables */
+table{width:100%;border-collapse:collapse;}
+thead th{font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;padding:.85rem 1.5rem;text-align:left;background:var(--surface2);border-bottom:1px solid var(--border);}
+tbody tr{border-bottom:1px solid rgba(82,161,255,.04);transition:background .12s;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:rgba(82,161,255,.025);}
+tbody td{padding:.85rem 1.5rem;font-size:.84rem;color:var(--dim);}
+tbody td strong{color:var(--text);font-weight:600;}
+tbody td a{color:var(--accent);text-decoration:none;}
+tbody td a:hover{text-decoration:underline;}
+/* Badges */
+.badge{display:inline-flex;align-items:center;gap:.3rem;padding:.22rem .6rem;border-radius:999px;font-family:'JetBrains Mono',monospace;font-size:.6rem;font-weight:500;letter-spacing:.05em;text-transform:uppercase;}
+.bg{background:rgba(52,211,153,.1);color:var(--accent3);border:1px solid rgba(52,211,153,.2);}
+.bb{background:rgba(82,161,255,.1);color:var(--accent);border:1px solid rgba(82,161,255,.2);}
+.bp{background:rgba(167,139,250,.1);color:var(--accent2);border:1px solid rgba(167,139,250,.2);}
+.bw{background:rgba(251,191,36,.1);color:var(--warn);border:1px solid rgba(251,191,36,.2);}
+.bd{background:rgba(248,113,113,.1);color:var(--danger);border:1px solid rgba(248,113,113,.2);}
+.bgr{background:rgba(90,106,133,.1);color:var(--muted);border:1px solid rgba(90,106,133,.2);}
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:.5rem;padding:.6rem 1.2rem;border:none;border-radius:var(--rs);font-family:'Syne',sans-serif;font-size:.84rem;font-weight:600;cursor:pointer;transition:all .15s;text-decoration:none;}
+.btn-p{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 4px 16px rgba(82,161,255,.2);}
+.btn-p:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(82,161,255,.35);}
+.btn-o{background:transparent;border:1px solid var(--border);color:var(--dim);}
+.btn-o:hover{border-color:var(--accent);color:var(--accent);}
+.btn-d{background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.25);color:var(--danger);}
+.btn-d:hover{background:rgba(248,113,113,.18);}
+.btn-s{padding:.38rem .85rem;font-size:.78rem;}
+.btn-lg{padding:.85rem 2rem;font-size:.95rem;}
+.btn-full{width:100%;justify-content:center;}
+/* Forms */
+.fg{display:flex;flex-direction:column;gap:.42rem;margin-bottom:1.1rem;}
+.fl{font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--accent);letter-spacing:.1em;text-transform:uppercase;}
+.fi,.fs,.fta{background:var(--surface2);border:1px solid var(--border);border-radius:var(--rs);padding:.7rem 1rem;color:var(--text);font-family:'Syne',sans-serif;font-size:.875rem;outline:none;transition:border-color .2s,box-shadow .2s;width:100%;}
+.fi:focus,.fs:focus,.fta:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(82,161,255,.08);}
+.fs{appearance:none;cursor:pointer;}.fs option{background:#1a2035;}
+.fta{resize:vertical;min-height:90px;}
+.fh{font-size:.72rem;color:var(--muted);}
+.sw{position:relative;}.sw::after{content:'▾';position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none;}
+.fgrid{display:grid;gap:1.1rem;}.fgrid2{grid-template-columns:1fr 1fr;}.fgrid3{grid-template-columns:1fr 1fr 1fr;}
+/* Enc panel */
+.enc{background:var(--surface2);border:1px solid rgba(52,211,153,.15);border-radius:var(--rs);padding:.9rem 1.1rem;font-family:'JetBrains Mono',monospace;font-size:.7rem;}
+.enc-t{font-size:.58rem;color:var(--accent3);letter-spacing:.12em;text-transform:uppercase;margin-bottom:.6rem;opacity:.8;}
+.er{display:flex;gap:.65rem;margin-bottom:.35rem;}.er:last-child{margin-bottom:0;}
+.ek{color:var(--muted);width:85px;flex-shrink:0;}.ev{color:var(--accent3);word-break:break-all;}
+/* Flash */
+.flash-wrap{position:fixed;top:1.5rem;right:1.5rem;z-index:999;display:flex;flex-direction:column;gap:.5rem;}
+.flash{background:var(--surface);border:1px solid var(--border-act);border-radius:var(--rs);padding:.9rem 1.2rem;box-shadow:0 8px 32px rgba(0,0,0,.4);animation:slideIn .3s ease;max-width:360px;display:flex;align-items:flex-start;gap:.75rem;}
+.flash.succ{border-color:rgba(52,211,153,.35);}
+.flash.err{border-color:rgba(248,113,113,.35);}
+.flash-icon{font-size:1.1rem;margin-top:.05rem;}
+.flash-body .ft{font-weight:700;font-size:.875rem;margin-bottom:.15rem;}
+.flash.succ .ft{color:var(--accent3)}.flash.err .ft{color:var(--danger)}
+.flash-body .fb{font-size:.78rem;color:var(--muted);}
+/* Detail grid */
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;}
+.dl{font-family:'JetBrains Mono',monospace;font-size:.61rem;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-bottom:.3rem;}
+.dv{font-size:.9rem;color:var(--text);}
+/* Timeline */
+.tl-item{display:flex;gap:1rem;padding-bottom:1.5rem;position:relative;}
+.tl-item::before{content:'';position:absolute;left:11px;top:22px;bottom:0;width:1px;background:var(--border);}
+.tl-item:last-child::before{display:none;}
+.tl-dot{width:24px;height:24px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.7rem;margin-top:2px;}
+.tl-dot.bl{background:rgba(82,161,255,.15);color:var(--accent);}
+.tl-dot.gr{background:rgba(52,211,153,.15);color:var(--accent3);}
+.tl-dot.pu{background:rgba(167,139,250,.15);color:var(--accent2);}
+.tl-dot.wa{background:rgba(251,191,36,.15);color:var(--warn);}
+.tl-a{font-size:.875rem;font-weight:600;color:var(--text);}
+.tl-m{font-size:.73rem;color:var(--muted);margin-top:.12rem;font-family:'JetBrains Mono',monospace;}
+.tl-n{font-size:.82rem;color:var(--dim);margin-top:.35rem;font-family:'Lora',serif;font-style:italic;}
+/* Tabs */
+.tab-bar{display:flex;gap:.2rem;padding:0 1.5rem;border-bottom:1px solid var(--border);background:var(--surface2);}
+.tab-btn{background:none;border:none;cursor:pointer;padding:.85rem 1.1rem;font-family:'Syne',sans-serif;font-size:.82rem;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;transition:all .15s;position:relative;top:1px;}
+.tab-btn:hover{color:var(--text);}
+.tab-btn.on{color:var(--accent);border-bottom-color:var(--accent);}
+.tab-pane{display:none;padding:1.5rem;}.tab-pane.on{display:block;animation:fadeIn .25s ease;}
+/* Pulse */
+.pulse{width:8px;height:8px;border-radius:50%;animation:pulse 2s infinite;}
+.pg{background:var(--accent3)}.pb{background:var(--accent)}
+/* Toggle */
+.tog{position:relative;width:42px;height:24px;}
+.tog input{opacity:0;width:0;height:0;}
+.tog-tr{position:absolute;inset:0;background:var(--surface3);border:1px solid var(--border);border-radius:999px;cursor:pointer;transition:.2s;}
+.tog-tr::before{content:'';position:absolute;width:18px;height:18px;border-radius:50%;background:var(--muted);top:2px;left:2px;transition:.2s;}
+.tog input:checked+.tog-tr{background:rgba(82,161,255,.2);border-color:var(--accent);}
+.tog input:checked+.tog-tr::before{background:var(--accent);transform:translateX(18px);}
+/* Perm chip */
+.pchip{display:inline-flex;align-items:center;gap:.35rem;padding:.28rem .7rem;background:var(--surface2);border:1px solid var(--border);border-radius:999px;font-size:.74rem;color:var(--dim);margin:.2rem;}
+.pchip.on{border-color:rgba(52,211,153,.25);color:var(--accent3);background:rgba(52,211,153,.06);}
+/* Search */
+.srch{position:relative;}.srch::before{content:'🔍';position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:.85rem;pointer-events:none;z-index:1;}
+.srch .fi{padding-left:2.2rem;}
+/* Patient header */
+.pt-hdr{display:flex;align-items:center;gap:1.5rem;padding:1.5rem;background:var(--surface2);border-bottom:1px solid var(--border);}
+.pt-av{width:56px;height:56px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--accent2),var(--accent));display:flex;align-items:center;justify-content:center;font-size:1.3rem;font-weight:700;color:#fff;}
+.pt-name{font-size:1.25rem;font-weight:800;letter-spacing:-.02em;}
+.pt-id{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--accent);margin-top:.2rem;}
+/* Empty */
+.empty{text-align:center;padding:3.5rem 2rem;color:var(--muted);}
+.empty .ei{font-size:2.5rem;margin-bottom:.75rem;opacity:.35;}
+.empty h3{font-size:.95rem;font-weight:600;color:var(--dim);margin-bottom:.35rem;}
+.empty p{font-size:.8rem;}
+/* Misc */
+hr{border:none;border-top:1px solid var(--border);margin:1.5rem 0;}
+.mono{font-family:'JetBrains Mono',monospace;}
+.italic{font-family:'Lora',serif;font-style:italic;}
+a{color:inherit;}
+/* Anims */
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.au{animation:fadeUp .4s ease both}
+.au2{animation:fadeUp .4s .08s ease both}
+.au3{animation:fadeUp .4s .16s ease both}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+</style>
+</head>
+<body>
+
+{% if session.logged_in %}
+<!-- ── Flash messages ── -->
+<div class="flash-wrap" id="flashWrap">
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for cat, msg in messages %}
+  <div class="flash {{ 'succ' if cat == 'success' else 'err' }}">
+    <div class="flash-icon">{{ 'OK' if cat == 'success' else '!' }}</div>
+    <div class="flash-body">
+      <div class="ft">{{ 'Success' if cat == 'success' else 'Notice' }}</div>
+      <div class="fb">{{ msg }}</div>
+    </div>
+  </div>
+  {% endfor %}
+{% endwith %}
+</div>
+
+<div class="shell">
+  <!-- ── Icon Rail ── -->
+  <nav class="rail">
+    <div class="rail-logo">MV</div>
+    <a href="{{ url_for('dashboard') }}" class="ri {% if request.endpoint == 'dashboard' %}on{% endif %}">
+      D<span class="tip">Dashboard</span></a>
+    {% if 'patients' in session.get('permissions',[]) or session.role=='admin' %}
+    <a href="{{ url_for('patients') }}" class="ri {% if 'patient' in request.endpoint %}on{% endif %}">
+      PT<span class="tip">Patients</span></a>
+    {% endif %}
+    {% if 'labs' in session.get('permissions',[]) or session.role=='admin' %}
+    <a href="{{ url_for('labs') }}" class="ri {% if 'lab' in request.endpoint %}on{% endif %}">
+      LAB<span class="tip">Lab Results</span></a>
+    {% endif %}
+    {% if 'prescriptions' in session.get('permissions',[]) or session.role=='admin' %}
+    <a href="{{ url_for('prescriptions') }}" class="ri {% if 'prescription' in request.endpoint %}on{% endif %}">
+      RX<span class="tip">Prescriptions</span></a>
+    {% endif %}
+    {% if 'surgery' in session.get('permissions',[]) or session.role=='admin' %}
+    <a href="{{ url_for('surgery') }}" class="ri {% if 'surgery' in request.endpoint %}on{% endif %}">
+      SX<span class="tip">Surgery Notes</span></a>
+    {% endif %}
+    {% if 'imaging' in session.get('permissions',[]) or session.role=='admin' %}
+    <a href="{{ url_for('imaging') }}" class="ri {% if 'imaging' in request.endpoint %}on{% endif %}">
+      IMG<span class="tip">Imaging</span></a>
+    {% endif %}
+    <a href="{{ url_for('encryption_status') }}" class="ri {% if request.endpoint == 'encryption_status' %}on{% endif %}">
+      ENC<span class="tip">Encryption</span></a>
+    {% if session.role == 'admin' %}
+    <a href="{{ url_for('admin_staff') }}" class="ri {% if 'admin' in request.endpoint %}on{% endif %}">
+      ADM<span class="tip">Admin</span></a>
+    {% endif %}
+    <div class="rail-sp"></div>
+    <a href="{{ url_for('logout') }}" class="ri"><span>OUT</span><span class="tip">Sign Out</span></a>
+  </nav>
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+    <div class="sb-head">
+      <div class="sb-eye">{{ session.hospital_short }}</div>
+      <div class="sb-name">{{ session.hospital_name }}</div>
+      <div class="sb-role">{{ session.get('user_role', 'Administrator') }}</div>
+    </div>
+
+    {% set perms = session.get('permissions',[]) %}
+    {% if session.role=='admin' or 'patients' in perms or 'labs' in perms or 'prescriptions' in perms or 'surgery' in perms or 'imaging' in perms %}
+    <div class="nav-grp">
+      <div class="nav-lbl">Clinical</div>
+      <a href="{{ url_for('patients') }}" class="nl {% if 'patient' in request.endpoint %}on{% endif %}">
+        <span class="ic">PT</span> Patients</a>
+      <a href="{{ url_for('labs') }}" class="nl {% if 'lab' in request.endpoint %}on{% endif %}">
+        <span class="ic">LAB</span> Lab Results</a>
+      <a href="{{ url_for('prescriptions') }}" class="nl {% if 'prescription' in request.endpoint %}on{% endif %}">
+        <span class="ic">RX</span> Prescriptions</a>
+      <a href="{{ url_for('surgery') }}" class="nl {% if 'surgery' in request.endpoint %}on{% endif %}">
+        <span class="ic">SX</span> Surgery Notes</a>
+      <a href="{{ url_for('imaging') }}" class="nl {% if 'imaging' in request.endpoint %}on{% endif %}">
+        <span class="ic">IMG</span> Imaging</a>
+    </div>
+    {% endif %}
+
+    <div class="nav-grp">
+      <div class="nav-lbl">Security</div>
+      <a href="{{ url_for('encryption_status') }}" class="nl {% if request.endpoint=='encryption_status' %}on{% endif %}">
+        <span class="ic">ENC</span> Encryption Status</a>
+      {% if session.role == 'admin' %}
+      <a href="{{ url_for('admin_audit') }}" class="nl {% if 'audit' in request.endpoint %}on{% endif %}">
+        <span class="ic">LOG</span> Audit Log</a>
+      {% endif %}
+    </div>
+
+    {% if session.role == 'admin' %}
+    <div class="nav-grp">
+      <div class="nav-lbl">Administration</div>
+      <a href="{{ url_for('admin_staff') }}" class="nl {% if 'staff' in request.endpoint %}on{% endif %}">
+        <span class="ic">STF</span> Staff Management</a>
+      <a href="{{ url_for('admin_add_staff') }}" class="nl {% if request.endpoint=='admin_add_staff' %}on{% endif %}">
+        <span class="ic">ADD</span> Add Staff Member</a>
+      <a href="{{ url_for('admin_keys') }}" class="nl {% if request.endpoint=='admin_keys' %}on{% endif %}">
+        <span class="ic">KEY</span> Key Management</a>
+    </div>
+    {% endif %}
+
+    <div class="sb-ft">
+      <div class="ucard">
+        <div class="av">{{ session.user_name[:2].upper() }}</div>
+        <div style="flex:1;overflow:hidden">
+          <div class="un">{{ session.user_name }}</div>
+          <div class="ud">{{ session.get('user_dept','Admin') }}</div>
+        </div>
+        <a href="{{ url_for('logout') }}" class="ib" title="Sign out">Out</a>
+      </div>
+      <div style="margin-top:.75rem;padding:.6rem .75rem;background:rgba(52,211,153,.05);border:1px solid rgba(52,211,153,.12);border-radius:var(--rs);display:flex;align-items:center;gap:.5rem;">
+        <span class="pulse pg"></span>
+        {% set transport = session.get('transport', 'https' if request.is_secure else 'http') %}
+        {% if session.get('crypto_mode') == 'rsa' %}
+        <div style="display:flex;flex-direction:column;gap:.15rem;line-height:1.1">
+          <span class="mono" style="font-size:.62rem;color:var(--accent3)">At-rest: RSA-OAEP + AES-256-GCM</span>
+          <span class="mono" style="font-size:.62rem;color:var(--muted)">Transport: {{ 'HTTPS' if transport == 'https' else 'HTTP' }}</span>
+        </div>
+        {% else %}
+        <div style="display:flex;flex-direction:column;gap:.15rem;line-height:1.1">
+          <span class="mono" style="font-size:.62rem;color:var(--accent3)">At-rest: {{ session.get('pqc_kem','ml_kem_768') | upper }} + AES-256-GCM</span>
+          <span class="mono" style="font-size:.62rem;color:var(--muted)">Transport: {{ 'HTTPS' if transport == 'https' else 'HTTP' }}</span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── Main content ── -->
+  <main class="main">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+{% else %}
+  {% block login_content %}{% endblock %}
+{% endif %}
+
+<script>
+// Inject CSRF tokens into mutating forms.
+(() => {
+  const meta = document.querySelector('meta[name="csrf-token"]');
+  const token = meta ? meta.getAttribute('content') : '';
+  if (!token) return;
+  document.querySelectorAll('form').forEach((form) => {
+    const method = (form.getAttribute('method') || 'GET').toUpperCase();
+    if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) return;
+    if (form.querySelector('input[name="_csrf"]')) return;
+    const input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = '_csrf';
+    input.value = token;
+    form.appendChild(input);
+  });
+})();
+
+// Auto-dismiss flash messages
+setTimeout(()=>{
+  document.querySelectorAll('.flash').forEach(f=>{
+    f.style.transition='opacity .4s'; f.style.opacity='0';
+    setTimeout(()=>f.remove(),400);
+  });
+}, 4000);
+
+// Tab switching
+function showTab(id){
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+  event.currentTarget.classList.add('on');
+}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

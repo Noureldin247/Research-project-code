@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Key Management{% endblock %}
+{% block content %}
+<div class="ph au">
+  <div>
+    <div class="ph-eye">{{ session.hospital_short }}</div>
+    <h1 class="ph-title">Key Management</h1>
+    <div class="ph-sub">Rotate, version, and revoke encryption keys</div>
+  </div>
+  <div class="ph-acts" style="gap:.5rem;display:flex;flex-wrap:wrap;">
+    <form method="post" action="{{ url_for('admin_rotate_key') }}">
+      <input type="hidden" name="purpose" value="rsa_wrap">
+      <select name="perm" class="sel">
+        {% for p in perms %}<option value="{{ p }}">{{ p }}</option>{% endfor %}
+      </select>
+      <input type="password" name="confirm_password" class="sel" placeholder="Admin password" required>
+      <button class="btn btn-p btn-s" type="submit">Rotate RSA Key</button>
+    </form>
+    <form method="post" action="{{ url_for('admin_rotate_key') }}">
+      <input type="hidden" name="purpose" value="pqc_kem">
+      <input type="hidden" name="kem" value="{{ kem_name }}">
+      <select name="perm" class="sel">
+        {% for p in perms %}<option value="{{ p }}">{{ p }}</option>{% endfor %}
+      </select>
+      <input type="password" name="confirm_password" class="sel" placeholder="Admin password" required>
+      <button class="btn btn-p btn-s" type="submit">Rotate PQC ({{ kem_name }})</button>
+    </form>
+    <form method="post" action="{{ url_for('admin_rotate_key') }}">
+      <input type="hidden" name="purpose" value="master">
+      <input type="password" name="confirm_password" class="sel" placeholder="Admin password" required>
+      <button class="btn btn-s" type="submit">Rotate Master</button>
+    </form>
+    <form method="post" action="{{ url_for('admin_reencrypt') }}">
+      <input type="password" name="confirm_password" class="sel" placeholder="Admin password" required>
+      <button class="btn btn-s" type="submit">Re-encrypt / Rewrap Now</button>
+    </form>
+  </div>
+</div>
+
+{% if reencrypt_status and reencrypt_status.last_run %}
+<div class="card au2" style="margin-bottom:1rem;">
+  <div class="ch"><span class="ct">Re-encryption Status</span></div>
+  <div style="padding: .9rem 1rem; color: var(--dim);">
+    <div>Last run: <span class="mono">{{ reencrypt_status.last_run[:19].replace('T',' ') }}</span></div>
+    {% if reencrypt_status.last_stats %}
+      <div style="margin-top:.35rem;display:flex;gap:.75rem;flex-wrap:wrap;">
+        <span class="chip mono">seen={{ reencrypt_status.last_stats.payloads_seen }}</span>
+        <span class="chip mono">updated={{ reencrypt_status.last_stats.payloads_updated }}</span>
+        <span class="chip mono">rsa_rewrapped={{ reencrypt_status.last_stats.rsa_rewrapped }}</span>
+        <span class="chip mono">pqc_reencrypted={{ reencrypt_status.last_stats.pqc_reencrypted }}</span>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="card au2">
+  <div class="ch"><span class="ct">Master Key (Global)</span></div>
+  {% if master_keys %}
+  <table>
+    <thead><tr><th>Version</th><th>Status</th><th>Created</th><th>Key ID</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for k in master_keys %}
+      <tr>
+        <td><span class="mono">v{{ k.version }}</span></td>
+        <td><span class="badge {{ k.status }}">{{ k.status }}</span></td>
+        <td><span class="mono">{{ k.created_at[:19].replace('T',' ') }}</span></td>
+        <td><span class="mono">{{ k.id }}</span></td>
+        <td>
+          {% if k.status != 'revoked' %}
+          <form method="post" action="{{ url_for('admin_revoke_key') }}">
+            <input type="hidden" name="key_id" value="{{ k.id }}">
+            <input type="password" name="confirm_password" class="sel" placeholder="Admin password" required>
+            <button class="link-btn" type="submit">Revoke</button>
+          </form>
+          {% else %}—{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty"><div class="ei">Key</div><h3>No master key yet</h3><p>It will be created automatically on first encryption.</p></div>
+  {% endif %}
+</div>
+
+<div class="card au2">
+  <div class="ch"><span class="ct">Hospital Keys ({{ session.hospital_short }})</span></div>
+
+  <h3 style="margin:0 0 .6rem 0;font-size:1rem;">RSA Wrap Keys (Scoped by Permission)</h3>
+  {% for p in perms %}
+  <div style="margin:.75rem 0 .35rem;color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;">{{ p }}</div>
+  {% set keys = rsa_keys.get(p, []) %}
+  {% if keys %}
+  <table>
+    <thead><tr><th>Version</th><th>Status</th><th>Created</th><th>Key ID</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for k in keys %}
+      <tr>
+        <td><span class="mono">v{{ k.version }}</span></td>
+        <td><span class="badge {{ k.status }}">{{ k.status }}</span></td>
+        <td><span class="mono">{{ k.created_at[:19].replace('T',' ') }}</span></td>
+        <td><span class="mono">{{ k.id }}</span></td>
+        <td>
+          {% if k.status != 'revoked' %}
+          <form method="post" action="{{ url_for('admin_revoke_key') }}">
+            <input type="hidden" name="key_id" value="{{ k.id }}">
+            <input type="password" name="confirm_password" class="sel" placeholder="Admin password" required>
+            <button class="link-btn" type="submit">Revoke</button>
+          </form>
+          {% else %}—{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty"><div class="ei">RSA</div><h3>No RSA keys yet</h3><p>They will be created automatically when encrypting a field requiring <span class="mono">{{ p }}</span>.</p></div>
+  {% endif %}
+  {% endfor %}
+
+  <h3 style="margin:1.25rem 0 .6rem 0;font-size:1rem;">PQC KEM Keys ({{ kem_name }}, Scoped by Permission)</h3>
+  {% for p in perms %}
+  <div style="margin:.75rem 0 .35rem;color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;">{{ p }}</div>
+  {% set keys = pqc_keys.get(p, []) %}
+  {% if keys %}
+  <table>
+    <thead><tr><th>Version</th><th>Status</th><th>Created</th><th>Key ID</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for k in keys %}
+      <tr>
+        <td><span class="mono">v{{ k.version }}</span></td>
+        <td><span class="badge {{ k.status }}">{{ k.status }}</span></td>
+        <td><span class="mono">{{ k.created_at[:19].replace('T',' ') }}</span></td>
+        <td><span class="mono">{{ k.id }}</span></td>
+        <td>
+          {% if k.status != 'revoked' %}
+          <form method="post" action="{{ url_for('admin_revoke_key') }}">
+            <input type="hidden" name="key_id" value="{{ k.id }}">
+            <input type="password" name="confirm_password" class="sel" placeholder="Admin password" required>
+            <button class="link-btn" type="submit">Revoke</button>
+          </form>
+          {% else %}—{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty"><div class="ei">PQC</div><h3>No PQC keys yet</h3><p>They will be created automatically when encrypting a field requiring <span class="mono">{{ p }}</span>.</p></div>
+  {% endif %}
+  {% endfor %}
+</div>
+
+<style>
+.badge { display:inline-block; padding:.25rem .6rem; border-radius:999px; font-size:.7rem; font-weight:600; text-transform:uppercase; letter-spacing:.05em; border:1px solid var(--border); color:var(--dim); background:var(--surface2); }
+.badge.active { border-color: rgba(52, 211, 153, .25); color: #6ee7b7; background: rgba(52, 211, 153, .06); }
+.badge.retired { border-color: rgba(251, 191, 36, .25); color: #fcd34d; background: rgba(251, 191, 36, .06); }
+.badge.revoked { border-color: rgba(248, 113, 113, .25); color: #fca5a5; background: rgba(248, 113, 113, .06); }
+table { width: 100%; border-collapse: collapse; margin-bottom: 1rem; }
+thead { border-bottom: 1px solid var(--border); }
+th { text-align:left; padding:.75rem; font-weight:600; font-size:.85rem; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+td { padding:.85rem .75rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+tbody tr:hover { background: var(--surface2); }
+.link-btn { background:none; border:none; padding:0; color:var(--accent); cursor:pointer; font-size:.85rem; font-weight:600; }
+.link-btn:hover { text-decoration: underline; }
+.mono { font-family:'JetBrains Mono', monospace; font-size:.8rem; }
+form { margin:0; }
+.sel { background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: .5rem .6rem; font-size: .82rem; }
+.chip { display:inline-flex; align-items:center; padding:.2rem .55rem; border-radius:999px; font-size:.68rem; border:1px solid var(--border); background: var(--surface2); color: var(--dim); }
+.chip.mono { font-family:'JetBrains Mono', monospace; }
+</style>
+{% endblock %}

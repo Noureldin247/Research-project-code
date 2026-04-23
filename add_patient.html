@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Admit Patient{% endblock %}
+{% block content %}
+<div class="ph au">
+  <div>
+    <div class="ph-eye">Patients / New</div>
+    <h1 class="ph-title">Admit New Patient</h1>
+    <div class="ph-sub">Data will be encrypted with AES-256 under the active Kyber session key</div>
+  </div>
+  <a href="{{ url_for('patients') }}" class="btn btn-o btn-s">Back to Patients</a>
+</div>
+
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:1.5rem;" class="au2">
+
+  <form method="POST" enctype="multipart/form-data">
+    <div class="card">
+      <div class="ch"><span class="ct">Personal Information</span></div>
+      <div class="cb">
+        <div class="fgrid fgrid2">
+          <div class="fg">
+            <label class="fl">Full Name *</label>
+            <input type="text" name="name" class="fi" placeholder="Mohamed Ali" required>
+          </div>
+          <div class="fg">
+            <label class="fl">Age *</label>
+            <input type="number" name="age" class="fi" placeholder="45" min="0" max="150" required>
+          </div>
+          <div class="fg">
+            <label class="fl">Gender *</label>
+            <div class="sw"><select name="gender" class="fs" required>
+              <option value="">Select</option>
+              <option>Male</option><option>Female</option>
+            </select></div>
+          </div>
+          <div class="fg">
+            <label class="fl">Blood Type</label>
+            <div class="sw"><select name="blood" class="fs">
+              <option value="Unknown">Unknown</option>
+              <option>A+</option><option>A-</option>
+              <option>B+</option><option>B-</option>
+              <option>O+</option><option>O-</option>
+              <option>AB+</option><option>AB-</option>
+            </select></div>
+          </div>
+          <div class="fg">
+            <label class="fl">Phone Number</label>
+            <input type="text" name="phone" class="fi" placeholder="01001234567">
+          </div>
+          <div class="fg">
+            <label class="fl">Address</label>
+            <input type="text" name="address" class="fi" placeholder="12 Nile St, Cairo">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ch"><span class="ct">Attachments</span></div>
+      <div class="cb">
+        <div class="fg">
+          <label class="fl">Patient Photo / File (optional)</label>
+          <input type="file" name="attachment" class="fi" />
+          <div style="margin-top:.35rem;font-size:.76rem;color:var(--muted);line-height:1.5;">
+            Max size: {{ max_upload_mb|default(5) }} MB. Stored encrypted-at-rest (download requires Patients permission).
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ch"><span class="ct">Clinical Information</span></div>
+      <div class="cb">
+        <div class="fg">
+          <label class="fl">Primary Diagnosis *</label>
+          <input type="text" name="diagnosis" class="fi" placeholder="Chronic Kidney Disease Stage 3" required>
+        </div>
+        <div class="fgrid fgrid2">
+          <div class="fg">
+            <label class="fl">Ward / Department</label>
+            <div class="sw"><select name="ward" class="fs">
+              <option>General</option><option>Nephrology</option>
+              <option>Cardiology</option><option>ICU</option>
+              <option>Surgery</option><option>Radiology</option>
+              <option>Urology</option><option>Internal Medicine</option>
+              <option>Emergency</option><option>Pediatrics</option>
+            </select></div>
+          </div>
+          <div class="fg">
+            <label class="fl">Admission Status</label>
+            <div class="sw"><select name="status" class="fs">
+              <option value="admitted">Admitted</option>
+              <option value="observation">Observation</option>
+              <option value="outpatient">Outpatient</option>
+            </select></div>
+          </div>
+        </div>
+        <div class="fg">
+          <label class="fl">Admission Notes</label>
+          <textarea name="notes" class="fta" placeholder="Initial assessment, vital signs, relevant history…"></textarea>
+        </div>
+        <button type="submit" class="btn btn-p btn-full" style="margin-top:.5rem;">
+          Encrypt &amp; Admit Patient
+        </button>
+      </div>
+    </div>
+  </form>
+
+  <div>
+    <div class="card">
+      <div class="ch"><span class="ct">Encryption Preview</span></div>
+      <div class="cb" style="padding:1.1rem;">
+        <div class="enc">
+          <div class="enc-t">What happens on submit</div>
+          {% if session.get('crypto_mode') == 'rsa' %}
+          <div class="er"><span class="ek">Key</span><span class="ev">RSA wrap key active (per permission scope)</span></div>
+          <div class="er"><span class="ek">Bulk</span><span class="ev">AES-256-GCM encrypts fields &amp; attachments</span></div>
+          <div class="er"><span class="ek">Wrap</span><span class="ev">RSA-OAEP wraps per-record DEKs</span></div>
+          {% else %}
+          <div class="er"><span class="ek">KEM</span><span class="ev">ML-KEM session established</span></div>
+          <div class="er"><span class="ek">Bulk</span><span class="ev">AES-256-GCM encrypts fields &amp; attachments</span></div>
+          <div class="er"><span class="ek">Scope</span><span class="ev">Keys scoped by permission level</span></div>
+          {% endif %}
+          <div class="er"><span class="ek">Audit</span><span class="ev">Action logged with crypto proof</span></div>
+        </div>
+        <div style="margin-top:1rem;font-size:.78rem;color:var(--muted);line-height:1.6;">
+          Patient data is encrypted before storage. Even the database administrator cannot read it without the session key.
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ch"><span class="ct">Required Fields</span></div>
+      <div class="cb" style="padding:1.1rem;font-size:.82rem;color:var(--dim);line-height:1.8;">
+        ✓ Full name<br>
+        ✓ Age &amp; gender<br>
+        ✓ Primary diagnosis<br>
+        <br>
+        <span style="color:var(--muted)">All other fields optional but recommended for complete records.</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

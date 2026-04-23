@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}Encryption Status{% endblock %}
+{% block content %}
+<div class="ph au">
+  <div>
+    <div class="ph-eye">{{ session.hospital_short }}</div>
+    <h1 class="ph-title">Encryption Status</h1>
+    <div class="ph-sub">Cryptographic session and security information</div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;" class="au2">
+  <!-- Session Info -->
+  <div class="card">
+    <div class="ch"><span class="ct">Active Session</span></div>
+    <div class="cb" style="padding:1.5rem;">
+      <div style="margin-bottom:1.5rem;">
+        <div style="font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.5rem;">Session Key Fingerprint</div>
+        <code style="display:block;background:var(--surface2);padding:.75rem;border-radius:var(--rs);font-family:'JetBrains Mono',monospace;font-size:.8rem;color:var(--accent);word-break:break-all;margin-bottom:.75rem;">{{ session.session_key_fp[:32] }}...</code>
+        <div style="font-size:.75rem;color:var(--dim);">Unique identifier for your cryptographic session</div>
+      </div>
+
+      <hr style="border:none;border-top:1px solid var(--border);margin:1.5rem 0;">
+
+      <div style="margin-bottom:1.5rem;">
+        <div style="font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.5rem;">Established</div>
+        <div style="font-weight:600;font-size:.9rem;">{{ session.login_time }}</div>
+        <div style="font-size:.75rem;color:var(--dim);">Session created at login</div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:.5rem;padding:.75rem;background:rgba(52,211,153,.06);border:1px solid rgba(52,211,153,.15);border-radius:var(--rs);">
+        <span class="pulse pg"></span>
+        <span style="color:var(--accent3);font-weight:600;">Connection Active</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Encryption Details -->
+  <div class="card">
+    <div class="ch"><span class="ct">📊 Encryption Layer</span></div>
+    <div class="cb" style="padding:1.5rem;">
+      <div style="margin-bottom:1.25rem;">
+        <div class="enc-row">
+          <span class="enc-k">KEM Algorithm</span>
+          {% if session.get('crypto_mode') == 'rsa' %}
+          <span class="enc-v">RSA-OAEP (Classic)</span>
+          {% else %}
+          <span class="enc-v">ML-KEM (NIST FIPS 203)</span>
+          {% endif %}
+        </div>
+        <div class="enc-row">
+          <span class="enc-k">Key Size</span>
+          {% if session.get('crypto_mode') == 'rsa' %}
+          <span class="enc-v">{{ session.get('rsa_bits', 2048) }} bits (RSA)</span>
+          {% else %}
+          <span class="enc-v">{{ session.get('pqc_kem','ml_kem_768') | upper }}</span>
+          {% endif %}
+        </div>
+        <div class="enc-row">
+          <span class="enc-k">Bulk Cipher</span>
+          <span class="enc-v">{{ session.get('bulk_cipher','AES-256-GCM') }}</span>
+        </div>
+        <div class="enc-row">
+          <span class="enc-k">Cipher Mode</span>
+          <span class="enc-v">AEAD (GCM)</span>
+        </div>
+        <div class="enc-row">
+          <span class="enc-k">Transport</span>
+          {% if session.get('transport') == 'https' %}
+          <span class="enc-v">HTTPS (TLS)</span>
+          {% else %}
+          <span class="enc-v" style="color:var(--warn);">HTTP (no TLS)</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <hr style="border:none;border-top:1px solid var(--border);margin:1.5rem 0;">
+
+      <div>
+        <div class="enc-row">
+          <span class="enc-k">Homomorphic Scheme</span>
+          {% if session.get('crypto_mode') == 'rsa' %}
+          <span class="enc-v">Disabled</span>
+          {% else %}
+          <span class="enc-v">Paillier {{ session.he_modulus_bits }}-bit</span>
+          {% endif %}
+        </div>
+        <div class="enc-row">
+          <span class="enc-k">HE Operations</span>
+          {% if session.get('crypto_mode') == 'rsa' %}
+          <span class="enc-v">N/A</span>
+          {% else %}
+          <span class="enc-v">Additive encryption</span>
+          {% endif %}
+        </div>
+        <div class="enc-row">
+          <span class="enc-k">Computation</span>
+          {% if session.get('crypto_mode') == 'rsa' %}
+          <span class="enc-v">N/A</span>
+          {% else %}
+          <span class="enc-v">On encrypted data</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Security Info -->
+<div class="card au3">
+  <div class="ch"><span class="ct">🛡️ Security Certification</span></div>
+  <div class="cb" style="padding:1.5rem;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.5rem;">
+      <div>
+        {% if session.get('crypto_mode') == 'rsa' %}
+        <div style="font-weight:700;color:var(--warn);margin-bottom:.5rem;">Classic Cryptography</div>
+        <div style="font-size:.85rem;color:var(--dim);">RSA is not post-quantum secure (Shor's algorithm)</div>
+        {% else %}
+        <div style="font-weight:700;color:var(--accent3);margin-bottom:.5rem;">NIST FIPS 203</div>
+        <div style="font-size:.85rem;color:var(--dim);">ML-KEM approved for post-quantum key establishment</div>
+        {% endif %}
+      </div>
+      <div>
+        {% if session.get('crypto_mode') == 'rsa' %}
+        <div style="font-weight:700;color:var(--warn);margin-bottom:.5rem;">Not Quantum-Safe</div>
+        <div style="font-size:.85rem;color:var(--dim);">Use PQC mode for quantum-resistant sessions</div>
+        {% else %}
+        <div style="font-weight:700;color:var(--accent3);margin-bottom:.5rem;">Quantum-Safe</div>
+        <div style="font-size:.85rem;color:var(--dim);">Resistant against quantum computing attacks</div>
+        {% endif %}
+      </div>
+      <div>
+        {% if session.get('transport') == 'https' %}
+        <div style="font-weight:700;color:var(--accent3);margin-bottom:.5rem;">HTTPS Enabled</div>
+        <div style="font-size:.85rem;color:var(--dim);">Transport is protected by classical TLS</div>
+        {% else %}
+        <div style="font-weight:700;color:var(--warn);margin-bottom:.5rem;">HTTPS Disabled</div>
+        <div style="font-size:.85rem;color:var(--dim);">Run with MEDVAULT_TLS=dev (or use a reverse proxy) to enable TLS</div>
+        {% endif %}
+      </div>
+      <div>
+        {% if session.get('crypto_mode') == 'rsa' %}
+        <div style="font-weight:700;color:var(--muted);margin-bottom:.5rem;">— Homomorphic Disabled</div>
+        <div style="font-size:.85rem;color:var(--dim);">RSA-only site disables HE features</div>
+        {% else %}
+        <div style="font-weight:700;color:var(--accent3);margin-bottom:.5rem;">Homomorphic Ready</div>
+        <div style="font-size:.85rem;color:var(--dim);">Computation on encrypted data without decryption</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+.enc-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: .75rem; }
+.enc-k { font-size: .8rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.enc-v { font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+.pulse { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #34d399; animation: pulse 2s infinite; }
+.pg { background: #34d399; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+hr { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+</style>
+{% endblock %}

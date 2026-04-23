@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Add Prescription{% endblock %}
+{% block content %}
+<div class="ph au">
+  <div>
+    <div class="ph-eye">{{ session.hospital_short }}</div>
+    <h1 class="ph-title">Add Prescription</h1>
+    <div class="ph-sub">Prescribe new medication</div>
+  </div>
+</div>
+
+<div class="card au2" style="max-width:600px;">
+  <div class="ch"><span class="ct">New Prescription</span></div>
+  <form method="POST" class="cb">
+    <div class="form-group">
+      <label class="form-label">Patient</label>
+      <select name="patient_id" class="form-control" required>
+        <option value="">Select a patient...</option>
+        {% for p in patients %}
+        <option value="{{ p.id }}">{{ p.name }} ({{ p.id }})</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Drug Name</label>
+      <input type="text" name="drug" class="form-control" placeholder="e.g., Amlodipine 5mg" required>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Dose & Frequency</label>
+      <input type="text" name="dose" class="form-control" placeholder="e.g., Once daily" required>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Duration</label>
+      <input type="text" name="duration" class="form-control" placeholder="e.g., 30 days" required>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Instructions</label>
+      <textarea name="instructions" class="form-control" rows="3" placeholder="e.g., Take with food, avoid dairy" required></textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Prescribed By</label>
+      <input type="text" name="prescribed_by" class="form-control" value="{{ session.user_name }}" readonly>
+    </div>
+
+    <div style="display:flex;gap:.75rem;margin-top:1.5rem;">
+      <button type="submit" class="btn btn-p">Add Prescription</button>
+      <a href="{{ url_for('prescriptions') }}" class="btn btn-o">Cancel</a>
+    </div>
+  </form>
+</div>
+
+<style>
+.form-group { margin-bottom: 1.25rem; }
+.form-label { display: block; font-size: .8rem; font-weight: 600; color: var(--text); margin-bottom: .5rem; text-transform: uppercase; letter-spacing: .05em; font-family: 'JetBrains Mono', monospace; }
+.form-control { width: 100%; padding: .75rem .95rem; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--rs); color: var(--text); font-size: .9rem; font-family: inherit; transition: all .2s; }
+.form-control:focus { outline: none; border-color: var(--accent); background: var(--surface3); box-shadow: 0 0 0 3px rgba(82, 161, 255, .1); }
+textarea.form-control { resize: vertical; }
+</style>
+{% endblock %}

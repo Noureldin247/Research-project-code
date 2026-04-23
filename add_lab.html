@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Add Lab Result{% endblock %}
+{% block content %}
+<div class="ph au">
+  <div>
+    <div class="ph-eye">{{ session.hospital_short }}</div>
+    <h1 class="ph-title">Add Lab Result</h1>
+    <div class="ph-sub">Record new laboratory test result</div>
+  </div>
+</div>
+
+<div class="card au2" style="max-width:600px;">
+  <div class="ch"><span class="ct">New Lab Result</span></div>
+  <form method="POST" class="cb">
+    <div class="form-group">
+      <label class="form-label">Patient</label>
+      <select name="patient_id" class="form-control" required>
+        <option value="">Select a patient...</option>
+        {% for p in patients %}
+        <option value="{{ p.id }}">{{ p.name }} ({{ p.id }})</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Test Name</label>
+      <input type="text" name="test" class="form-control" placeholder="e.g., Complete Blood Count" required>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Result</label>
+      <textarea name="result" class="form-control" rows="4" placeholder="Test results and values" required></textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Ordered By</label>
+      <input type="text" name="ordered_by" class="form-control" value="{{ session.user_name }}" readonly>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Clinical Notes</label>
+      <textarea name="notes" class="form-control" rows="3" placeholder="Optional notes about the test"></textarea>
+    </div>
+
+    <div style="display:flex;gap:.75rem;margin-top:1.5rem;">
+      <button type="submit" class="btn btn-p">Add Lab Result</button>
+      <a href="{{ url_for('labs') }}" class="btn btn-o">Cancel</a>
+    </div>
+  </form>
+</div>
+
+<style>
+.form-group { margin-bottom: 1.25rem; }
+.form-label { display: block; font-size: .8rem; font-weight: 600; color: var(--text); margin-bottom: .5rem; text-transform: uppercase; letter-spacing: .05em; font-family: 'JetBrains Mono', monospace; }
+.form-control { width: 100%; padding: .75rem .95rem; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--rs); color: var(--text); font-size: .9rem; font-family: inherit; transition: all .2s; }
+.form-control:focus { outline: none; border-color: var(--accent); background: var(--surface3); box-shadow: 0 0 0 3px rgba(82, 161, 255, .1); }
+textarea.form-control { resize: vertical; }
+</style>
+{% endblock %}

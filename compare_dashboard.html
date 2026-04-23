@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MedVault Comparison Dashboard</title>
+  <style>
+    :root{
+      --bg:#050810;--surface:#0b0f1e;--surface2:#111829;--surface3:#18203a;
+      --border:rgba(82,161,255,0.12);--border2:rgba(82,161,255,0.22);
+      --accent:#52a1ff;--accent2:#a78bfa;--good:#34d399;--warn:#fbbf24;--bad:#f87171;
+      --text:#e8edf5;--muted:#8aa0bd;--mono:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --r:14px;
+    }
+    *{box-sizing:border-box;}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,Arial;}
+    .wrap{max-width:1120px;margin:0 auto;padding:28px 20px 56px;}
+    .top{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:18px;}
+    .title{font-size:22px;font-weight:800;letter-spacing:.2px;}
+    .sub{margin-top:6px;color:var(--muted);font-size:13px;line-height:1.4}
+    .pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border);background:rgba(82,161,255,0.06);
+      padding:8px 10px;border-radius:999px;font-size:12px;color:var(--muted);}
+    .pill b{color:var(--text);font-weight:700}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 18px;}
+    @media (max-width: 900px){.grid{grid-template-columns:1fr;}}
+    .card{background:linear-gradient(180deg, rgba(82,161,255,0.05), rgba(82,161,255,0.02));
+      border:1px solid var(--border);border-radius:var(--r);padding:14px 14px 12px;}
+    .card h3{margin:0 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+    .kv{display:flex;gap:14px;flex-wrap:wrap}
+    .k{font-size:12px;color:var(--muted)}
+    .v{font-family:var(--mono);font-size:13px;color:var(--text)}
+    .actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .btn{border:1px solid var(--border2);background:rgba(82,161,255,0.10);color:var(--text);
+      border-radius:10px;padding:8px 10px;font-size:12px;cursor:pointer;text-decoration:none;}
+    .btn:hover{background:rgba(82,161,255,0.16)}
+    .note{font-size:12px;color:var(--muted);line-height:1.4;margin-top:6px}
+    .mono{font-family:var(--mono)}
+    .tabs{display:flex;gap:8px;margin:14px 0 10px;}
+    .tab{border:1px solid var(--border);background:transparent;color:var(--muted);border-radius:10px;padding:8px 10px;font-size:12px;cursor:pointer}
+    .tab.on{background:rgba(167,139,250,0.10);border-color:rgba(167,139,250,0.22);color:var(--text)}
+    .pane{display:none}
+    .pane.on{display:block}
+    table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+    th,td{padding:10px 10px;border-bottom:1px solid var(--border);font-size:12px}
+    th{background:rgba(17,24,41,0.85);text-align:left;color:var(--muted);font-weight:700}
+    tr:last-child td{border-bottom:none}
+    td.m{font-family:var(--mono)}
+    .right{text-align:right}
+    .small{font-size:11px;color:var(--muted)}
+    .badge{display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:999px;padding:2px 8px;font-size:11px;font-family:var(--mono);color:var(--muted)}
+    .good{color:var(--good)} .bad{color:var(--bad)} .warn{color:var(--warn)}
+    .callout{border:1px solid rgba(248,113,113,0.20);background:rgba(248,113,113,0.06);border-radius:12px;padding:12px;margin:14px 0}
+    .callout b{color:var(--bad)}
+    .hl{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+    .hl .it{flex:1;min-width:240px;border:1px solid var(--border);border-radius:12px;padding:10px;background:rgba(82,161,255,0.03)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <div class="title">MedVault: PQC vs RSA Comparison</div>
+        <div class="sub">
+          A readable benchmark summary with enough technical detail for audits and performance deep dives.
+          <span class="mono">source={{ results_path }}</span>
+          {% if generated_at %} · generated <span class="mono">{{ generated_at }}</span>{% endif %}
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="refreshBtn">Refresh</button>
+        <button class="btn" id="startSitesBtn">Start PQC + RSA</button>
+        <button class="btn" id="stopSitesBtn">Stop PQC + RSA</button>
+        <button class="btn" id="startBenchBtn">Start Live Benchmark</button>
+        <button class="btn" id="stopBenchBtn">Stop Live Benchmark</button>
+        <a class="btn" href="/api/results" target="_blank" rel="noreferrer">Raw JSON</a>
+        <a class="btn" id="openPqcLink" href="http://127.0.0.1:{{ ports.pqc }}" target="_blank" rel="noreferrer">Open PQC Site</a>
+        <a class="btn" id="openRsaLink" href="http://127.0.0.1:{{ ports.rsa }}" target="_blank" rel="noreferrer">Open RSA Site</a>
+        <span class="pill"><b>At-rest</b> PQC (ML‑KEM + AES‑GCM) vs RSA (OAEP + AES‑GCM)</span>
+      </div>
+    </div>
+
+    {% if error %}
+      <div class="callout">
+        <div><b>Cannot load results:</b> <span class="mono">{{ error }}</span></div>
+        {% if hint %}<div class="note mono">{{ hint }}</div>{% endif %}
+      </div>
+    {% endif %}
+
+    {% if highlights %}
+      <div class="grid">
+        <div class="card">
+          <h3>Executive Summary</h3>
+          <div class="note">
+            This benchmark measures end-to-end web request latency on <span class="mono">localhost</span> (Flask dev server),
+            including rendering + (for protected pages) decrypt-at-view.
+          </div>
+          <div class="hl">
+            {% if highlights.worst_slowdown %}
+            <div class="it">
+              <div class="small">Biggest RSA slowdown (mean)</div>
+              <div class="v mono">{{ highlights.worst_slowdown.op }}</div>
+              <div class="k">RSA/PQC: <span class="v mono">{{ "%.1f"|format(highlights.worst_slowdown.rsa_over_pqc) }}×</span></div>
+            </div>
+            {% endif %}
+            {% if highlights.biggest_delta %}
+            <div class="it">
+              <div class="small">Biggest absolute gap (mean)</div>
+              <div class="v mono">{{ highlights.biggest_delta.op }}</div>
+              <div class="k">Δ (RSA − PQC): <span class="v mono">{{ "%.1f"|format(highlights.biggest_delta.delta_ms) }} ms</span></div>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        <div class="card">
+          <h3>How To Read This</h3>
+          <div class="note">
+            <div><span class="badge">mean</span> typical time; <span class="badge">p95</span> tail latency.</div>
+            <div style="margin-top:6px">
+              If RSA is slower on list/detail pages, it usually means the app is doing more expensive per-record crypto work
+              (e.g., repeated key parsing or per-field unwrap) during rendering.
+            </div>
+          </div>
+          <div style="margin-top:10px" class="note">
+            Tech notes:
+            <div class="mono">- Same routes, same dataset size, separate ports</div>
+            <div class="mono">- Warmup discarded; measured iterations aggregated</div>
+            <div class="mono">- Key rotate + reencrypt included</div>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="tabs">
+      <button class="tab on" data-tab="overview">Overview</button>
+      <button class="tab" data-tab="technical">Technical</button>
+    </div>
+
+    <div class="pane on" id="overview">
+      <div class="card" style="margin-bottom:12px">
+        <h3>Results Table</h3>
+        <div class="note">Green means PQC faster than RSA; red means RSA faster than PQC.</div>
+      </div>
+      <table id="tbl">
+        <thead>
+          <tr>
+            <th>Operation</th>
+            <th class="right">PQC mean</th>
+            <th class="right">PQC p95</th>
+            <th class="right">RSA mean</th>
+            <th class="right">RSA p95</th>
+            <th class="right">PQC/RSA</th>
+          </tr>
+        </thead>
+        <tbody id="tbody">
+          <tr><td colspan="6" class="small">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pane" id="technical">
+      <div class="card">
+        <h3>Interpretation Guide</h3>
+        <div class="note">
+          <div><b>Login (POST /login)</b>: includes “secure channel setup” work (PQC KEM vs RSA setup).</div>
+          <div style="margin-top:6px"><b>Patients list/detail</b>: often decrypts multiple fields for view/search.</div>
+          <div style="margin-top:6px"><b>Keys rotate/reencrypt</b>: crypto-heavy maintenance; reencrypt time scales with number of payloads.</div>
+          <div style="margin-top:10px" class="mono">
+            Common RSA bottleneck in this codebase: repeatedly loading/parsing PEM keys for each decrypt/unwarp call.
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <h3>Raw Rows API</h3>
+        <div class="note">Use <span class="mono">/api/rows</span> in your report pipeline to generate plots externally.</div>
+      </div>
+    </div>
+
+    <div class="note" style="margin-top:14px">
+      Tip: start this dashboard on a dedicated port: <span class="mono">MEDVAULT_COMPARE_PORT=5050 python compare_dashboard.py</span>
+    </div>
+  </div>
+
+<script>
+  function fmt(ms){ return (ms || 0).toFixed(2) + " ms"; }
+  function cls(ratio){
+    if (!ratio) return "";
+    if (ratio < 0.9) return "good";
+    if (ratio > 1.1) return "bad";
+    return "warn";
+  }
+
+  async function loadRows(){
+    const res = await fetch("/api/rows", {cache:"no-store"});
+    if(!res.ok){
+      const txt = await res.text();
+      document.getElementById("tbody").innerHTML = `<tr><td colspan="6" class="small">Error: ${txt}</td></tr>`;
+      return;
+    }
+    const data = await res.json();
+    const rows = data.rows || [];
+    const tbody = document.getElementById("tbody");
+    tbody.innerHTML = "";
+    for(const r of rows){
+      const ratio = r.ratio_mean || 0;
+      const ratioTxt = ratio ? ratio.toFixed(2) + "×" : "—";
+      const c = cls(ratio);
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td class="m">${r.op}</td>
+        <td class="right m">${fmt(r.pqc_mean_ms)}</td>
+        <td class="right m">${fmt(r.pqc_p95_ms)}</td>
+        <td class="right m">${fmt(r.rsa_mean_ms)}</td>
+        <td class="right m">${fmt(r.rsa_p95_ms)}</td>
+        <td class="right m ${c}">${ratioTxt}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+  }
+
+  document.getElementById("refreshBtn").addEventListener("click", loadRows);
+  loadRows();
+
+  async function refreshSiteStatus(){
+    const res = await fetch("/api/sites/status", {cache:"no-store"});
+    if(!res.ok) return;
+    const st = await res.json();
+    const pqc = st.pqc || {};
+    const rsa = st.rsa || {};
+    const pqcHref = `http://127.0.0.1:${pqc.port || {{ ports.pqc }}}`;
+    const rsaHref = `http://127.0.0.1:${rsa.port || {{ ports.rsa }}}`;
+    const pqcLink = document.getElementById("openPqcLink");
+    const rsaLink = document.getElementById("openRsaLink");
+    pqcLink.href = pqcHref;
+    rsaLink.href = rsaHref;
+    pqcLink.textContent = pqc.online ? `Open PQC Site (:${pqc.port})` : `Open PQC Site (offline :${pqc.port})`;
+    rsaLink.textContent = rsa.online ? `Open RSA Site (:${rsa.port})` : `Open RSA Site (offline :${rsa.port})`;
+    pqcLink.style.opacity = pqc.online ? "1" : "0.75";
+    rsaLink.style.opacity = rsa.online ? "1" : "0.75";
+  }
+
+  document.getElementById("startSitesBtn").addEventListener("click", async ()=>{
+    await fetch("/api/sites/start", {method:"POST"});
+    await refreshSiteStatus();
+  });
+  document.getElementById("stopSitesBtn").addEventListener("click", async ()=>{
+    await fetch("/api/sites/stop", {method:"POST"});
+    await refreshSiteStatus();
+  });
+
+  async function refreshBenchStatus(){
+    const res = await fetch("/api/benchmark/status", {cache:"no-store"});
+    if(!res.ok) return;
+    const st = await res.json();
+    const startBtn = document.getElementById("startBenchBtn");
+    const stopBtn = document.getElementById("stopBenchBtn");
+    if(st.running){
+      startBtn.textContent = `Live Benchmark Running (pid ${st.pid})`;
+      startBtn.style.opacity = "0.85";
+      stopBtn.style.opacity = "1";
+    }else{
+      startBtn.textContent = "Start Live Benchmark";
+      startBtn.style.opacity = "1";
+      stopBtn.style.opacity = "0.85";
+    }
+  }
+
+  document.getElementById("startBenchBtn").addEventListener("click", async ()=>{
+    // Safe defaults: non-mutating live benchmark, updates benchmark_results.json periodically.
+    await fetch("/api/benchmark/start?runs=8&warmup=2&every_sec=10", {method:"POST"});
+    await refreshBenchStatus();
+  });
+  document.getElementById("stopBenchBtn").addEventListener("click", async ()=>{
+    await fetch("/api/benchmark/stop", {method:"POST"});
+    await refreshBenchStatus();
+  });
+
+  refreshSiteStatus();
+  refreshBenchStatus();
+
+  // Auto-refresh table while benchmark runs
+  setInterval(async ()=>{
+    await refreshSiteStatus();
+    await refreshBenchStatus();
+    await loadRows();
+  }, 4000);
+
+  // Tabs
+  document.querySelectorAll(".tab").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      document.querySelectorAll(".tab").forEach(b=>b.classList.remove("on"));
+      document.querySelectorAll(".pane").forEach(p=>p.classList.remove("on"));
+      btn.classList.add("on");
+      document.getElementById(btn.dataset.tab).classList.add("on");
+    });
+  });
+</script>
+</body>
+</html>

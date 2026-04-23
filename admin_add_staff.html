@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Add Staff Member{% endblock %}
+{% block content %}
+<div class="ph au">
+  <div>
+    <div class="ph-eye">{{ session.hospital_short }}</div>
+    <h1 class="ph-title">Add Staff Member</h1>
+    <div class="ph-sub">Register new hospital staff</div>
+  </div>
+</div>
+
+<div class="card au2" style="max-width:600px;">
+  <div class="ch"><span class="ct">New Staff Member</span></div>
+  <form method="POST" class="cb">
+    <div class="form-group">
+      <label class="form-label">Full Name</label>
+      <input type="text" name="name" class="form-control" placeholder="Full name" required>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+      <div class="form-group">
+        <label class="form-label">Role</label>
+        <input type="text" name="role" class="form-control" placeholder="e.g., Physician" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Department</label>
+        <input type="text" name="dept" class="form-control" placeholder="e.g., Cardiology" required>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Email</label>
+      <input type="email" name="email" class="form-control" placeholder="name@hospital.edu.eg" required>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input type="password" name="password" class="form-control" placeholder="Temporary password" required>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Status</label>
+      <select name="status" class="form-control" required>
+        <option value="active">Active</option>
+        <option value="inactive">Inactive</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" style="margin-bottom:1rem;">Permissions <small style="font-weight:400;color:var(--muted);">(Select all that apply)</small></label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
+        <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer;padding:.5rem;background:var(--surface2);border-radius:var(--rs);border:1px solid var(--border);">
+          <input type="checkbox" name="permissions" value="patients"> <span>Patients</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer;padding:.5rem;background:var(--surface2);border-radius:var(--rs);border:1px solid var(--border);">
+          <input type="checkbox" name="permissions" value="labs"> <span>Labs</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer;padding:.5rem;background:var(--surface2);border-radius:var(--rs);border:1px solid var(--border);">
+          <input type="checkbox" name="permissions" value="imaging"> <span>Imaging</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer;padding:.5rem;background:var(--surface2);border-radius:var(--rs);border:1px solid var(--border);">
+          <input type="checkbox" name="permissions" value="prescriptions"> <span>Prescriptions</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer;padding:.5rem;background:var(--surface2);border-radius:var(--rs);border:1px solid var(--border);">
+          <input type="checkbox" name="permissions" value="surgery"> <span>Surgery</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer;padding:.5rem;background:var(--surface2);border-radius:var(--rs);border:1px solid var(--border);">
+          <input type="checkbox" name="permissions" value="billing"> <span>Billing</span>
+        </label>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:.75rem;margin-top:1.5rem;">
+      <button type="submit" class="btn btn-p">Add Staff Member</button>
+      <a href="{{ url_for('admin_staff') }}" class="btn btn-o">Cancel</a>
+    </div>
+  </form>
+</div>
+
+<style>
+.form-group { margin-bottom: 1.25rem; }
+.form-label { display: block; font-size: .8rem; font-weight: 600; color: var(--text); margin-bottom: .5rem; text-transform: uppercase; letter-spacing: .05em; font-family: 'JetBrains Mono', monospace; }
+.form-control { width: 100%; padding: .75rem .95rem; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--rs); color: var(--text); font-size: .9rem; font-family: inherit; transition: all .2s; }
+.form-control:focus { outline: none; border-color: var(--accent); background: var(--surface3); box-shadow: 0 0 0 3px rgba(82, 161, 255, .1); }
+input[type="checkbox"] { cursor: pointer; }
+</style>
+{% endblock %}

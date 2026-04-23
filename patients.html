@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Patients{% endblock %}
+{% block content %}
+<div class="ph au">
+  <div>
+    <div class="ph-eye">Clinical</div>
+    <h1 class="ph-title">Patients</h1>
+    <div class="ph-sub">{{ total }} record(s) — page {{ page }} / {{ pages }} — encrypted at rest ({{ 'RSA' if session.get('crypto_mode')=='rsa' else 'PQC' }})</div>
+  </div>
+  <div class="ph-acts">
+    <form method="GET" style="display:flex;gap:.5rem;">
+      <div class="srch"><input type="text" name="q" value="{{ q }}" class="fi" placeholder="{% if can_view_patients %}Search name or ID…{% else %}Search name or ID…{% endif %}" style="width:240px;"></div>
+      <button type="submit" class="btn btn-o btn-s">Search</button>
+      {% if q %}<a href="{{ url_for('patients') }}" class="btn btn-o btn-s">✖ Clear</a>{% endif %}
+    </form>
+    {% if can_view_patients %}
+    <a href="{{ url_for('add_patient') }}" class="btn btn-p btn-s">+ Admit Patient</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card au2">
+  {% if patients %}
+  <table>
+    <thead>
+      <tr>
+        {% if can_view_patients %}
+        <th>Patient ID</th><th>Name</th><th>Age / Gender</th>
+        <th>Ward</th><th>Diagnosis</th><th>Status</th><th>Admitted</th><th></th>
+        {% else %}
+        <th>Patient ID</th><th>Name</th><th></th>
+        {% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in patients %}
+      <tr>
+        <td class="mono" style="font-size:.72rem;color:var(--accent)">{{ p.id }}</td>
+        <td><strong>{{ p.name }}</strong></td>
+        {% if can_view_patients %}
+        <td>{{ p.age }}y · {{ p.gender }}</td>
+        <td>{{ p.ward }}</td>
+        <td>{{ (p.diagnosis or '')[:35] }}{% if (p.diagnosis or '')|length > 35 %}…{% endif %}</td>
+        <td>
+          {% if p.status == 'admitted' %}<span class="badge bb">Admitted</span>
+          {% elif p.status == 'discharged' %}<span class="badge bgr">Discharged</span>
+          {% elif p.status == 'observation' %}<span class="badge bw">Observation</span>
+          {% else %}<span class="badge bp">{{ p.status|title }}</span>{% endif %}
+        </td>
+        <td class="mono" style="font-size:.72rem;">{{ p.admitted }}</td>
+        {% endif %}
+        <td>
+          <a href="{{ url_for('patient_detail', patient_id=p.id) }}" class="btn btn-o btn-s">View →</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if pages > 1 %}
+  <div style="display:flex;gap:.5rem;justify-content:flex-end;padding:1rem;">
+    {% if page > 1 %}
+      <a class="btn btn-o btn-s" href="{{ url_for('patients', q=q, page=page-1) }}">Prev</a>
+    {% else %}
+      <span class="btn btn-o btn-s" style="opacity:.4;pointer-events:none;">Prev</span>
+    {% endif %}
+    {% if page < pages %}
+      <a class="btn btn-o btn-s" href="{{ url_for('patients', q=q, page=page+1) }}">Next</a>
+    {% else %}
+      <span class="btn btn-o btn-s" style="opacity:.4;pointer-events:none;">Next</span>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="empty">
+    <div class="ei">PT</div>
+    <h3>No patients found</h3>
+    <p>{% if q %}Try a different search term{% else %}Admit your first patient to get started{% endif %}</p>
+    {% if can_view_patients %}
+    <a href="{{ url_for('add_patient') }}" class="btn btn-p btn-s" style="margin-top:1rem;">+ Admit Patient</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

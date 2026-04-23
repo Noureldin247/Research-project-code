@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="ph au">
+  <div>
+    <div class="ph-eye">{{ session.hospital_short }} · {{ session.user_name }}</div>
+    <h1 class="ph-title">Dashboard</h1>
+    <div class="ph-sub">{{ session.hospital_name }} · Session secured with Kyber-512</div>
+  </div>
+  <div class="ph-acts">
+    <div style="display:flex;align-items:center;gap:.5rem;padding:.4rem .9rem;background:rgba(52,211,153,.06);border:1px solid rgba(52,211,153,.15);border-radius:999px;">
+      <span class="pulse pg"></span>
+      <span class="mono" style="font-size:.65rem;color:var(--accent3);">Session: {{ session.session_key_fp[:16] }}...</span>
+    </div>
+    {% if 'patients' in session.get('permissions',[]) or session.role=='admin' %}
+    <a href="{{ url_for('add_patient') }}" class="btn btn-p btn-s">+ New Patient</a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="stats au2">
+  <div class="stat">
+    <div class="sl">Total Patients</div>
+    <div class="sv bl">{{ stats.patients }}</div>
+    <div class="sm">{{ stats.admitted }} currently admitted</div>
+  </div>
+  <div class="stat">
+    <div class="sl">Lab Results</div>
+    <div class="sv gr">{{ stats.labs }}</div>
+    <div class="sm">HE-encrypted records</div>
+  </div>
+  <div class="stat">
+    <div class="sl">Prescriptions</div>
+    <div class="sv pu">{{ stats.rx }}</div>
+    <div class="sm">Active prescriptions</div>
+  </div>
+  <div class="stat">
+    <div class="sl">Surgeries</div>
+    <div class="sv wa">{{ stats.surgeries }}</div>
+    <div class="sm">Procedure notes</div>
+  </div>
+  <div class="stat">
+    <div class="sl">Active Staff</div>
+    <div class="sv">{{ stats.staff }}</div>
+    <div class="sm">Authorized users</div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1.4fr 1fr;gap:1.5rem;" class="au3">
+
+  <!-- Recent Patients -->
+  <div class="card">
+    <div class="ch">
+      <span class="ct">Recent Patients</span>
+      {% if 'patients' in session.get('permissions',[]) or session.role=='admin' %}
+      <a href="{{ url_for('patients') }}" class="btn btn-o btn-s">View All</a>
+      {% endif %}
+    </div>
+    {% if recent_patients %}
+    <table>
+      {% if can_view_patients %}
+      <thead><tr><th>Patient</th><th>Diagnosis</th><th>Ward</th><th>Status</th></tr></thead>
+      {% else %}
+      <thead><tr><th>Patient</th><th>Details</th></tr></thead>
+      {% endif %}
+      <tbody>
+        {% for p in recent_patients %}
+        <tr>
+          <td>
+            <a href="{{ url_for('patient_detail', patient_id=p.id) }}"><strong>{{ p.name }}</strong></a>
+            <div class="mono" style="font-size:.65rem;color:var(--muted);margin-top:.1rem;">{{ p.id }}</div>
+          </td>
+          {% if can_view_patients %}
+          <td>{{ p.diagnosis[:30] }}{% if p.diagnosis|length > 30 %}…{% endif %}</td>
+          <td>{{ p.ward }}</td>
+          <td>
+            {% if p.status == 'admitted' %}<span class="badge bb">Admitted</span>
+            {% elif p.status == 'discharged' %}<span class="badge bgr">Discharged</span>
+            {% else %}<span class="badge bw">{{ p.status|title }}</span>{% endif %}
+          </td>
+          {% else %}
+          <td style="color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:.75rem;">Restricted</td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty"><div class="ei">PT</div><h3>No patients yet</h3><p>Add your first patient to get started</p></div>
+    {% endif %}
+  </div>
+
+  <!-- Audit + Encryption -->
+  <div>
+    <div class="card" style="margin-bottom:1.5rem;">
+      <div class="ch"><span class="ct">Encryption Layer</span></div>
+      <div class="cb" style="padding:1.1rem;">
+        <div class="enc">
+          <div class="enc-t">Active Cryptographic Session</div>
+          {% if session.get('crypto_mode') == 'rsa' %}
+          <div class="er"><span class="ek">KEM</span><span class="ev">RSA-{{ session.get('rsa_bits', 2048) }} · OAEP-SHA256</span></div>
+          {% else %}
+          <div class="er"><span class="ek">KEM</span><span class="ev">Kyber-512 · NIST FIPS 203</span></div>
+          {% endif %}
+          <div class="er"><span class="ek">Session</span><span class="ev">{{ session.session_key_fp }}</span></div>
+          {% if session.get('crypto_mode') == 'rsa' %}
+          <div class="er"><span class="ek">Bulk</span><span class="ev">AES-256-CBC (from RSA session key)</span></div>
+          <div class="er"><span class="ek">HE</span><span class="ev">Disabled</span></div>
+          {% else %}
+          <div class="er"><span class="ek">Bulk</span><span class="ev">AES-256-CBC (from Kyber secret)</span></div>
+          <div class="er"><span class="ek">HE</span><span class="ev">Paillier {{ session.he_modulus_bits }}-bit · additive</span></div>
+          {% endif %}
+          <div class="er"><span class="ek">Since</span><span class="ev">{{ session.login_time }}</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ch"><span class="ct">Recent Activity</span>
+        {% if session.role == 'admin' %}<a href="{{ url_for('admin_audit') }}" class="btn btn-o btn-s">Full Log</a>{% endif %}
+      </div>
+      {% if recent_audit %}
+      <div style="padding:.5rem 0;">
+        {% for log in recent_audit %}
+        <div style="display:flex;align-items:flex-start;gap:.75rem;padding:.7rem 1.25rem;border-bottom:1px solid rgba(82,161,255,.04);">
+          <div style="width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0;background:{% if log.result=='success' %}var(--accent3){% else %}var(--danger){% endif %};"></div>
+          <div>
+            <div style="font-size:.82rem;color:var(--text);">{{ log.user }} — <span style="color:var(--accent)">{{ log.action }}</span> {{ log.category }}</div>
+            <div class="mono" style="font-size:.65rem;color:var(--muted);margin-top:.1rem;">{{ log.time }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty" style="padding:2rem;"><div class="ei">Log</div><p>No activity yet</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+{% endblock %}

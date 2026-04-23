@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Add Imaging Record{% endblock %}
+{% block content %}
+<div class="ph au">
+  <div>
+    <div class="ph-eye">{{ session.hospital_short }}</div>
+    <h1 class="ph-title">Add Imaging Record</h1>
+    <div class="ph-sub">Record radiological study</div>
+  </div>
+</div>
+
+<div class="card au2" style="max-width:600px;">
+  <div class="ch"><span class="ct">New Imaging Record</span></div>
+  <form method="POST" class="cb">
+    <div class="form-group">
+      <label class="form-label">Patient</label>
+      <select name="patient_id" class="form-control" required>
+        <option value="">Select a patient...</option>
+        {% for p in patients %}
+        <option value="{{ p.id }}">{{ p.name }} ({{ p.id }})</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Study Type</label>
+      <select name="type" class="form-control" required>
+        <option value="">Select study type...</option>
+        <option value="Chest X-Ray">Chest X-Ray</option>
+        <option value="Abdomen X-Ray">Abdomen X-Ray</option>
+        <option value="Head CT">Head CT</option>
+        <option value="Chest CT">Chest CT</option>
+        <option value="Abdominal CT">Abdominal CT</option>
+        <option value="Brain MRI">Brain MRI</option>
+        <option value="Spine MRI">Spine MRI</option>
+        <option value="Abdominal Ultrasound">Abdominal Ultrasound</option>
+        <option value="Cardiac Ultrasound">Cardiac Ultrasound</option>
+        <option value="PET Scan">PET Scan</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Anatomical Region</label>
+      <input type="text" name="region" class="form-control" placeholder="e.g., Chest, Abdomen, Head" required>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Ordered By</label>
+      <input type="text" name="ordered_by" class="form-control" value="{{ session.user_name }}" required>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Findings</label>
+      <textarea name="findings" class="form-control" rows="3" placeholder="Detailed radiological findings" required></textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Impression</label>
+      <textarea name="impression" class="form-control" rows="3" placeholder="Clinical impression and recommendations"></textarea>
+    </div>
+
+    <div style="display:flex;gap:.75rem;margin-top:1.5rem;">
+      <button type="submit" class="btn btn-p">Add Imaging Record</button>
+      <a href="{{ url_for('imaging') }}" class="btn btn-o">Cancel</a>
+    </div>
+  </form>
+</div>
+
+<style>
+.form-group { margin-bottom: 1.25rem; }
+.form-label { display: block; font-size: .8rem; font-weight: 600; color: var(--text); margin-bottom: .5rem; text-transform: uppercase; letter-spacing: .05em; font-family: 'JetBrains Mono', monospace; }
+.form-control { width: 100%; padding: .75rem .95rem; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--rs); color: var(--text); font-size: .9rem; font-family: inherit; transition: all .2s; }
+.form-control:focus { outline: none; border-color: var(--accent); background: var(--surface3); box-shadow: 0 0 0 3px rgba(82, 161, 255, .1); }
+textarea.form-control { resize: vertical; }
+</style>
+{% endblock %}

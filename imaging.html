@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Imaging{% endblock %}
+{% block content %}
+<div class="ph au">
+  <div>
+    <div class="ph-eye">{{ session.hospital_short }}</div>
+    <h1 class="ph-title">Imaging Records</h1>
+    <div class="ph-sub">Radiological studies and reports</div>
+  </div>
+  <div class="ph-acts">
+    {% if 'imaging' in session.get('permissions',[]) or session.role=='admin' %}
+    <a href="{{ url_for('add_imaging') }}" class="btn btn-p btn-s">+ New Imaging</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card au2">
+  <div class="ch"><span class="ct">All Imaging Records</span></div>
+  {% if imaging %}
+  <table>
+    <thead>
+      <tr>
+        <th>Patient</th>
+        <th>Study Type</th>
+        <th>Region</th>
+        <th>Date</th>
+        <th>Radiologist</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for img in imaging %}
+      <tr>
+        <td>
+          <strong>{{ img.patient_name }}</strong>
+          <div class="mono" style="font-size:.65rem;color:var(--muted);margin-top:.1rem;">{{ img.patient_id }}</div>
+        </td>
+        <td><strong>{{ img.type }}</strong></td>
+        <td><span style="background:var(--surface2);padding:.25rem .5rem;border-radius:4px;font-size:.75rem;">{{ img.region }}</span></td>
+        <td><small>{{ img.date }}</small></td>
+        <td>{{ img.radiologist }}</td>
+        <td>
+          <span class="badge bg">Reported</span>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty"><div class="ei">Img</div><h3>No imaging records yet</h3><p>Record radiological studies for patients</p></div>
+  {% endif %}
+</div>
+
+<style>
+.badge { display: inline-block; padding: .25rem .6rem; border-radius: 999px; font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.badge.bg { background: rgba(52, 211, 153, .15); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, .25); }
+.badge.by { background: rgba(168, 85, 247, .15); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, .25); }
+.badge.bw { background: rgba(251, 191, 36, .15); color: #fcd34d; border: 1px solid rgba(251, 191, 36, .25); }
+table { width: 100%; border-collapse: collapse; }
+thead { border-bottom: 1px solid var(--border); }
+th { text-align: left; padding: .75rem; font-weight: 600; font-size: .85rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+td { padding: .85rem .75rem; border-bottom: 1px solid var(--border); }
+tbody tr:hover { background: var(--surface2); }
+</style>
+{% endblock %}

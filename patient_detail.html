@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% block title %}{{ patient.name }}{% endblock %}
+{% block content %}
+<div class="ph au">
+  <div>
+    <div class="ph-eye">Patients / {{ patient.id }}</div>
+    <h1 class="ph-title">{{ patient.name }}</h1>
+    {% if can_view_patients %}
+    <div class="ph-sub">{{ patient.diagnosis }} · Admitted {{ patient.admitted }}</div>
+    {% else %}
+    <div class="ph-sub">Sensitive details restricted · Admitted {{ patient.admitted }}</div>
+    {% endif %}
+  </div>
+  <div class="ph-acts">
+    <a href="{{ url_for('patients') }}" class="btn btn-o btn-s">All Patients</a>
+    {% if can_view_patients %}
+    <a href="{{ url_for('edit_patient', patient_id=patient.id) }}" class="btn btn-o btn-s">Edit</a>
+    {% if patient.status == 'admitted' %}
+    <form method="POST" action="{{ url_for('discharge_patient', patient_id=patient.id) }}" style="display:inline;">
+      <button type="submit" class="btn btn-d btn-s" onclick="return confirm('Discharge {{ patient.name }}?')">Discharge</button>
+    </form>
+    {% endif %}
+    {% endif %}
+  </div>
+</div>
+
+<!-- Patient header card -->
+<div class="card au2">
+  <div class="pt-hdr">
+    <div class="pt-av">{{ patient.name[:2].upper() }}</div>
+    <div style="flex:1;">
+      <div class="pt-name">{{ patient.name }}</div>
+      <div class="pt-id">{{ patient.id }} · {{ patient.age }}y · {{ patient.gender }} · {{ patient.blood }}</div>
+      <div style="margin-top:.5rem;display:flex;gap:.5rem;flex-wrap:wrap;">
+        {% if patient.status == 'admitted' %}<span class="badge bb">Admitted</span>
+        {% elif patient.status == 'discharged' %}<span class="badge bgr">Discharged</span>
+        {% else %}<span class="badge bw">{{ patient.status|title }}</span>{% endif %}
+        <span class="badge bp">{{ patient.ward }}</span>
+        <span class="badge bg" style="font-family:'JetBrains Mono',monospace;">Encrypted</span>
+      </div>
+    </div>
+    <div style="text-align:right;">
+      <div class="mono" style="font-size:.65rem;color:var(--muted);">Added by</div>
+      <div style="font-size:.85rem;color:var(--text);margin-top:.15rem;">{{ patient.added_by }}</div>
+      <div class="mono" style="font-size:.65rem;color:var(--muted);margin-top:.1rem;">{{ patient.added_at }}</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tab-bar">
+    <button class="tab-btn on" onclick="showTab('tab-overview')">Overview</button>
+    <button class="tab-btn" onclick="showTab('tab-labs')">Lab Results <span class="nb">{{ labs_count }}</span></button>
+    <button class="tab-btn" onclick="showTab('tab-rx')">Prescriptions <span class="nb">{{ rx_count }}</span></button>
+    <button class="tab-btn" onclick="showTab('tab-surgery')">Surgery <span class="nb">{{ sx_count }}</span></button>
+    <button class="tab-btn" onclick="showTab('tab-imaging')">Imaging <span class="nb">{{ img_count }}</span></button>
+  </div>
+
+  <!-- Overview tab -->
+  <div id="tab-overview" class="tab-pane on">
+    {% if not can_view_patients %}
+    <div style="margin-bottom:1rem;padding:.85rem 1rem;border-radius:var(--rs);border:1px solid rgba(251,191,36,.25);background:rgba(251,191,36,.06);color:var(--dim);">
+      Patient details are restricted by admin settings. Only name and ID are visible.
+    </div>
+    {% endif %}
+    <div class="dgrid">
+      <div><div class="dl">Phone</div><div class="dv">{% if can_view_patients %}{{ patient.phone or '—' }}{% else %}Restricted{% endif %}</div></div>
+      <div><div class="dl">Address</div><div class="dv">{% if can_view_patients %}{{ patient.address or '—' }}{% else %}Restricted{% endif %}</div></div>
+      <div><div class="dl">Ward</div><div class="dv">{{ patient.ward }}</div></div>
+      <div><div class="dl">Blood Type</div><div class="dv">{{ patient.blood }}</div></div>
+      <div><div class="dl">Admission Date</div><div class="dv">{{ patient.admitted }}</div></div>
+      <div><div class="dl">Status</div><div class="dv">{{ patient.status|title }}</div>
+      {% if patient.get('discharged_at') %}</div><div><div class="dl">Discharged</div><div class="dv">{{ patient.discharged_at }}</div>{% endif %}</div>
+    </div>
+    {% if can_view_patients and patient.notes %}
+    <hr>
+    <div class="dl">Admission Notes</div>
+    <div style="font-family:'Lora',serif;font-style:italic;color:var(--dim);line-height:1.7;margin-top:.4rem;">{{ patient.notes }}</div>
+    {% endif %}
+    {% if can_view_patients and patient.get('attachment_meta') %}
+    <hr>
+    <div class="dl">Attachment</div>
+    <div class="dv" style="display:flex;gap:.65rem;flex-wrap:wrap;align-items:center;">
+      <span class="badge bw" style="font-family:'JetBrains Mono',monospace;">
+        {{ patient.attachment_meta.get('filename','attachment') }}
+      </span>
+      <span class="badge bp" style="font-family:'JetBrains Mono',monospace;">
+        {{ (patient.attachment_meta.get('size_bytes',0) / 1024) | round(1) }} KB
+      </span>
+      <a class="btn btn-o btn-s" href="{{ url_for('patient_attachment', patient_id=patient.id) }}">Download</a>
+      {% set ct = patient.attachment_meta.get('content_type','') %}
+      {% if ct.startswith('image/') %}
+      <a class="btn btn-o btn-s" href="{{ url_for('patient_attachment', patient_id=patient.id) }}?inline=1" target="_blank" rel="noreferrer">View</a>
+      {% endif %}
+    </div>
+    {% if ct.startswith('image/') %}
+    <div style="margin-top:.85rem;">
+      <img src="{{ url_for('patient_attachment', patient_id=patient.id) }}?inline=1" alt="Attachment preview"
+           style="max-width:100%;border-radius:12px;border:1px solid rgba(82,161,255,.15);">
+    </div>
+    {% endif %}
+    {% endif %}
+    <hr>
+    <div style="display:flex;gap:.75rem;flex-wrap:wrap;">
+      {% if can_view_labs %}<a href="{{ url_for('add_lab') }}?patient_id={{ patient.id }}" class="btn btn-o btn-s">+ Lab Result</a>{% endif %}
+      {% if can_view_rx %}<a href="{{ url_for('add_prescription') }}?patient_id={{ patient.id }}" class="btn btn-o btn-s">+ Prescription</a>{% endif %}
+      {% if can_view_surgery %}<a href="{{ url_for('add_surgery') }}?patient_id={{ patient.id }}" class="btn btn-o btn-s">+ Surgery Note</a>{% endif %}
+      {% if can_view_imaging %}<a href="{{ url_for('add_imaging') }}?patient_id={{ patient.id }}" class="btn btn-o btn-s">+ Imaging</a>{% endif %}
+    </div>
+  </div>
+
+  <!-- Labs tab -->
+  <div id="tab-labs" class="tab-pane">
+    <div style="display:flex;justify-content:flex-end;margin-bottom:1rem;">
+      {% if can_view_labs %}<a href="{{ url_for('add_lab') }}?patient_id={{ patient.id }}" class="btn btn-p btn-s">+ Add Lab Result</a>{% endif %}
+    </div>
+    {% if not can_view_labs %}
+    <div class="empty"><div class="ei">Access</div><h3>Lab results restricted</h3><p>Ask an admin to grant Labs access.</p></div>
+    {% elif labs %}
+    <table>
+      <thead><tr><th>Test</th><th>Result</th><th>Status</th><th>Ordered By</th><th>Date</th><th>Enc. Proof</th></tr></thead>
+      <tbody>
+        {% for l in labs %}
+        <tr>
+          <td><strong>{{ l.test }}</strong></td>
+          <td style="font-family:'JetBrains Mono',monospace;font-size:.75rem;color:var(--accent3);">{{ l.result }}</td>
+          <td><span class="badge {% if l.status=='completed' %}bg{% else %}bw{% endif %}">{{ l.status }}</span></td>
+          <td>{{ l.ordered_by }}</td>
+          <td>{{ l.date }}</td>
+          <td class="mono" style="font-size:.68rem;color:var(--muted);">{{ l.enc_proof }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty"><div class="ei">Labs</div><h3>No lab results</h3></div>
+    {% endif %}
+  </div>
+
+  <!-- Prescriptions tab -->
+  <div id="tab-rx" class="tab-pane">
+    <div style="display:flex;justify-content:flex-end;margin-bottom:1rem;">
+      {% if can_view_rx %}<a href="{{ url_for('add_prescription') }}?patient_id={{ patient.id }}" class="btn btn-p btn-s">+ Add Prescription</a>{% endif %}
+    </div>
+    {% if not can_view_rx %}
+    <div class="empty"><div class="ei">Access</div><h3>Prescriptions restricted</h3><p>Ask an admin to grant Prescriptions access.</p></div>
+    {% elif rx %}
+    <table>
+      <thead><tr><th>Drug</th><th>Dose</th><th>Duration</th><th>Instructions</th><th>Prescribed By</th><th>Date</th></tr></thead>
+      <tbody>
+        {% for r in rx %}
+        <tr>
+          <td><strong>{{ r.drug }}</strong></td>
+          <td>{{ r.dose }}</td>
+          <td>{{ r.duration }}</td>
+          <td style="color:var(--dim);font-size:.8rem;">{{ r.instructions }}</td>
+          <td>{{ r.prescribed_by }}</td>
+          <td>{{ r.date }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty"><div class="ei">Rx</div><h3>No prescriptions</h3></div>
+    {% endif %}
+  </div>
+
+  <!-- Surgery tab -->
+  <div id="tab-surgery" class="tab-pane">
+    <div style="display:flex;justify-content:flex-end;margin-bottom:1rem;">
+      {% if can_view_surgery %}<a href="{{ url_for('add_surgery') }}?patient_id={{ patient.id }}" class="btn btn-p btn-s">+ Add Surgery Note</a>{% endif %}
+    </div>
+    {% if not can_view_surgery %}
+    <div class="empty"><div class="ei">Access</div><h3>Surgery notes restricted</h3><p>Ask an admin to grant Surgery access.</p></div>
+    {% elif sx %}
+    {% for s in sx %}
+    <div class="card" style="border:1px solid rgba(167,139,250,.15);">
+      <div class="ch"><span class="ct">{{ s.procedure }}</span><span class="badge bp">{{ s.date }}</span></div>
+      <div class="cb">
+        <div class="dgrid">
+          <div><div class="dl">Surgeon</div><div class="dv">{{ s.surgeon }}</div></div>
+          <div><div class="dl">Team</div><div class="dv">{{ s.team or '—' }}</div></div>
+          <div><div class="dl">Duration</div><div class="dv">{{ s.duration or '—' }}</div></div>
+          <div><div class="dl">Anesthesia</div><div class="dv">{{ s.anesthesia }}</div></div>
+        </div>
+        {% if s.findings %}<hr><div class="dl">Intraoperative Findings</div><div style="font-family:'Lora',serif;font-style:italic;color:var(--dim);margin-top:.35rem;line-height:1.6;">{{ s.findings }}</div>{% endif %}
+        {% if s.outcome %}<hr><div class="dl">Outcome</div><div class="dv" style="margin-top:.35rem;">{{ s.outcome }}</div>{% endif %}
+        <div class="mono" style="font-size:.65rem;color:var(--muted);margin-top:.75rem;">{{ s.enc_proof }}</div>
+      </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="empty"><div class="ei">Sx</div><h3>No surgery notes</h3></div>
+    {% endif %}
+  </div>
+
+  <!-- Imaging tab -->
+  <div id="tab-imaging" class="tab-pane">
+    <div style="display:flex;justify-content:flex-end;margin-bottom:1rem;">
+      {% if can_view_imaging %}<a href="{{ url_for('add_imaging') }}?patient_id={{ patient.id }}" class="btn btn-p btn-s">+ Add Imaging Report</a>{% endif %}
+    </div>
+    {% if not can_view_imaging %}
+    <div class="empty"><div class="ei">Access</div><h3>Imaging restricted</h3><p>Ask an admin to grant Imaging access.</p></div>
+    {% elif img %}
+    {% for i in img %}
+    <div class="card" style="border:1px solid rgba(82,161,255,.15);">
+      <div class="ch"><span class="ct">{{ i.type }} — {{ i.region }}</span><span class="badge bb">{{ i.date }}</span></div>
+      <div class="cb">
+        <div class="dgrid">
+          <div><div class="dl">Radiologist</div><div class="dv">{{ i.radiologist }}</div></div>
+          <div><div class="dl">Ordered By</div><div class="dv">{{ i.ordered_by }}</div></div>
+        </div>
+        {% if i.findings %}<hr><div class="dl">Findings</div><div style="font-family:'Lora',serif;font-style:italic;color:var(--dim);margin-top:.35rem;line-height:1.6;">{{ i.findings }}</div>{% endif %}
+        {% if i.impression %}<hr><div class="dl">Impression</div><div class="dv" style="margin-top:.35rem;">{{ i.impression }}</div>{% endif %}
+        <div class="mono" style="font-size:.65rem;color:var(--muted);margin-top:.75rem;">{{ i.enc_proof }}</div>
+      </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="empty"><div class="ei">Img</div><h3>No imaging reports</h3></div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Lab Results{% endblock %}
+{% block content %}
+<div class="ph au">
+  <div>
+    <div class="ph-eye">{{ session.hospital_short }}</div>
+    <h1 class="ph-title">Lab Results</h1>
+    <div class="ph-sub">Encrypted homomorphic lab test records</div>
+  </div>
+  <div class="ph-acts">
+    {% if 'labs' in session.get('permissions',[]) or session.role=='admin' %}
+    <a href="{{ url_for('add_lab') }}" class="btn btn-p btn-s">+ New Lab Result</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card au2">
+  <div class="ch"><span class="ct">All Lab Results</span></div>
+  {% if labs %}
+  <table>
+    <thead>
+      <tr>
+        <th>Patient</th>
+        <th>Test</th>
+        <th>Result</th>
+        <th>Date</th>
+        <th>Status</th>
+        <th>Encryption</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for lab in labs %}
+      <tr>
+        <td>
+          <strong>{{ lab.patient_name }}</strong>
+          <div class="mono" style="font-size:.65rem;color:var(--muted);margin-top:.1rem;">{{ lab.patient_id }}</div>
+        </td>
+        <td>{{ lab.test }}</td>
+        <td>
+          <code style="background:var(--surface2);padding:.25rem .5rem;border-radius:4px;font-size:.8rem;">{{ lab.result[:40] }}{% if lab.result|length > 40 %}…{% endif %}</code>
+        </td>
+        <td><small>{{ lab.date }}</small></td>
+        <td>
+          {% if lab.status == 'completed' %}<span class="badge bb">Completed</span>
+          {% else %}<span class="badge bw">{{ lab.status|title }}</span>{% endif %}
+        </td>
+        <td>
+          <code class="mono" style="font-size:.65rem;color:var(--accent3);">{{ lab.enc_proof[:16] }}…</code>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty"><div class="ei">Lab</div><h3>No lab results yet</h3><p>Add lab results for patients to manage their tests</p></div>
+  {% endif %}
+</div>
+
+<style>
+.badge { display: inline-block; padding: .25rem .6rem; border-radius: 999px; font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.badge.bb { background: rgba(59, 130, 246, .15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, .25); }
+.badge.bw { background: rgba(251, 191, 36, .15); color: #fcd34d; border: 1px solid rgba(251, 191, 36, .25); }
+table { width: 100%; border-collapse: collapse; }
+thead { border-bottom: 1px solid var(--border); }
+th { text-align: left; padding: .75rem; font-weight: 600; font-size: .85rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+td { padding: .85rem .75rem; border-bottom: 1px solid var(--border); }
+tbody tr:hover { background: var(--surface2); }
+</style>
+{% endblock %}
