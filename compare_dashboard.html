@@ -4,295 +4,806 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>MedVault Comparison Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root{
       --bg:#050810;--surface:#0b0f1e;--surface2:#111829;--surface3:#18203a;
-      --border:rgba(82,161,255,0.12);--border2:rgba(82,161,255,0.22);
-      --accent:#52a1ff;--accent2:#a78bfa;--good:#34d399;--warn:#fbbf24;--bad:#f87171;
-      --text:#e8edf5;--muted:#8aa0bd;--mono:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --border:rgba(82,161,255,0.12);--border2:rgba(82,161,255,0.28);
+      --accent:#52a1ff;--accent2:#a78bfa;
+      --pqc:#34d399;--pqc-dim:rgba(52,211,153,0.15);--pqc-border:rgba(52,211,153,0.3);
+      --rsa:#f87171;--rsa-dim:rgba(248,113,113,0.15);--rsa-border:rgba(248,113,113,0.3);
+      --good:#34d399;--warn:#fbbf24;--bad:#f87171;
+      --text:#e8edf5;--muted:#8aa0bd;--mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;
       --r:14px;
     }
-    *{box-sizing:border-box;}
-    body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,Arial;}
-    .wrap{max-width:1120px;margin:0 auto;padding:28px 20px 56px;}
-    .top{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:18px;}
-    .title{font-size:22px;font-weight:800;letter-spacing:.2px;}
-    .sub{margin-top:6px;color:var(--muted);font-size:13px;line-height:1.4}
-    .pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border);background:rgba(82,161,255,0.06);
-      padding:8px 10px;border-radius:999px;font-size:12px;color:var(--muted);}
-    .pill b{color:var(--text);font-weight:700}
-    .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 18px;}
-    @media (max-width: 900px){.grid{grid-template-columns:1fr;}}
-    .card{background:linear-gradient(180deg, rgba(82,161,255,0.05), rgba(82,161,255,0.02));
-      border:1px solid var(--border);border-radius:var(--r);padding:14px 14px 12px;}
-    .card h3{margin:0 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-    .kv{display:flex;gap:14px;flex-wrap:wrap}
-    .k{font-size:12px;color:var(--muted)}
-    .v{font-family:var(--mono);font-size:13px;color:var(--text)}
-    .actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-    .btn{border:1px solid var(--border2);background:rgba(82,161,255,0.10);color:var(--text);
-      border-radius:10px;padding:8px 10px;font-size:12px;cursor:pointer;text-decoration:none;}
-    .btn:hover{background:rgba(82,161,255,0.16)}
-    .note{font-size:12px;color:var(--muted);line-height:1.4;margin-top:6px}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,Arial;font-size:13px;line-height:1.5}
+    a{color:inherit;text-decoration:none}
+
+    /* Layout */
+    .wrap{max-width:1200px;margin:0 auto;padding:24px 20px 60px}
+    .header{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:20px;padding-bottom:18px;border-bottom:1px solid var(--border)}
+    .title{font-size:20px;font-weight:800;letter-spacing:.2px;background:linear-gradient(135deg,#52a1ff,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .sub{margin-top:5px;color:var(--muted);font-size:12px}
     .mono{font-family:var(--mono)}
-    .tabs{display:flex;gap:8px;margin:14px 0 10px;}
-    .tab{border:1px solid var(--border);background:transparent;color:var(--muted);border-radius:10px;padding:8px 10px;font-size:12px;cursor:pointer}
-    .tab.on{background:rgba(167,139,250,0.10);border-color:rgba(167,139,250,0.22);color:var(--text)}
+
+    /* Status bar */
+    .status-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+    .site-badge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--surface2);border-radius:999px;padding:5px 10px;font-size:11px}
+    .site-badge.pqc{border-color:var(--pqc-border)}
+    .site-badge.rsa{border-color:var(--rsa-border)}
+    .dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex-shrink:0}
+    .dot.online{background:var(--good);box-shadow:0 0 6px rgba(52,211,153,0.6);animation:pulse 2s infinite}
+    .dot.offline{background:var(--bad)}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+    .bench-badge{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(167,139,250,0.3);background:rgba(167,139,250,0.08);border-radius:999px;padding:5px 10px;font-size:11px;color:var(--accent2)}
+    .bench-badge .dot{background:var(--accent2);animation:pulse 1s infinite}
+    .ts-badge{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--border);border-radius:999px;padding:5px 10px;font-size:11px;color:var(--muted);margin-left:auto}
+
+    /* Stat chips */
+    .chips{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+    .chip{flex:1;min-width:170px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+    .chip-label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+    .chip-val{font-size:22px;font-weight:800;font-family:var(--mono);margin-top:4px}
+    .chip-sub{font-size:10px;color:var(--muted);margin-top:2px}
+    .chip-val.pqc{color:var(--pqc)}
+    .chip-val.rsa{color:var(--rsa)}
+    .chip-val.ratio{color:var(--accent2)}
+
+    /* Cards */
+    .card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:16px}
+    .card h3{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:10px}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+    @media(max-width:780px){.grid2{grid-template-columns:1fr}}
+
+    /* Actions */
+    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+    .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border2);background:rgba(82,161,255,0.08);color:var(--text);border-radius:8px;padding:6px 10px;font-size:11px;cursor:pointer;font-family:inherit;transition:background .15s}
+    .btn:hover{background:rgba(82,161,255,0.16)}
+    .btn.danger{border-color:rgba(248,113,113,0.3);background:rgba(248,113,113,0.06)}
+    .btn.danger:hover{background:rgba(248,113,113,0.12)}
+    .btn-group{display:flex;border:1px solid var(--border2);border-radius:8px;overflow:hidden}
+    .btn-group .btn{border:none;border-radius:0;border-right:1px solid var(--border2)}
+    .btn-group .btn:last-child{border-right:none}
+    .option-row{display:flex;gap:12px;align-items:center;font-size:11px;color:var(--muted)}
+    .option-row label{display:flex;align-items:center;gap:5px;cursor:pointer}
+
+    /* Tabs */
+    .tabs{display:flex;gap:4px;margin-bottom:14px;border-bottom:1px solid var(--border);padding-bottom:0}
+    .tab{border:none;background:transparent;color:var(--muted);padding:8px 14px;font-size:12px;cursor:pointer;font-family:inherit;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s}
+    .tab:hover{color:var(--text)}
+    .tab.on{color:var(--text);border-bottom-color:var(--accent);font-weight:600}
     .pane{display:none}
     .pane.on{display:block}
-    table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--border);border-radius:12px;overflow:hidden}
-    th,td{padding:10px 10px;border-bottom:1px solid var(--border);font-size:12px}
-    th{background:rgba(17,24,41,0.85);text-align:left;color:var(--muted);font-weight:700}
+
+    /* Table */
+    .tbl-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--border)}
+    table{width:100%;border-collapse:collapse;font-size:12px}
+    th,td{padding:9px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+    th{background:rgba(11,15,30,0.9);text-align:left;color:var(--muted);font-weight:700;font-size:11px;letter-spacing:.05em;position:sticky;top:0}
     tr:last-child td{border-bottom:none}
+    tr:hover td{background:rgba(82,161,255,0.04)}
     td.m{font-family:var(--mono)}
     .right{text-align:right}
-    .small{font-size:11px;color:var(--muted)}
-    .badge{display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:999px;padding:2px 8px;font-size:11px;font-family:var(--mono);color:var(--muted)}
-    .good{color:var(--good)} .bad{color:var(--bad)} .warn{color:var(--warn)}
-    .callout{border:1px solid rgba(248,113,113,0.20);background:rgba(248,113,113,0.06);border-radius:12px;padding:12px;margin:14px 0}
-    .callout b{color:var(--bad)}
-    .hl{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
-    .hl .it{flex:1;min-width:240px;border:1px solid var(--border);border-radius:12px;padding:10px;background:rgba(82,161,255,0.03)}
+    .center{text-align:center}
+
+    /* Ratio cell */
+    .ratio-cell{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+    .ratio-bar-wrap{width:60px;height:6px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden}
+    .ratio-bar{height:100%;border-radius:3px;transition:width .3s}
+    .ratio-bar.pqc-faster{background:var(--pqc)}
+    .ratio-bar.rsa-faster{background:var(--rsa)}
+
+    /* Speedup badge */
+    .speed-badge{display:inline-flex;align-items:center;border-radius:999px;padding:2px 7px;font-size:10px;font-family:var(--mono);font-weight:700}
+    .speed-badge.fast{background:rgba(52,211,153,0.15);color:var(--good);border:1px solid rgba(52,211,153,0.25)}
+    .speed-badge.slow{background:rgba(248,113,113,0.12);color:var(--bad);border:1px solid rgba(248,113,113,0.2)}
+    .speed-badge.neutral{background:rgba(251,191,36,0.1);color:var(--warn);border:1px solid rgba(251,191,36,0.2)}
+
+    /* Chart */
+    .chart-container{position:relative;height:320px}
+    .chart-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+    @media(max-width:780px){.chart-row{grid-template-columns:1fr}}
+
+    /* Callout */
+    .callout{border:1px solid rgba(248,113,113,0.25);background:rgba(248,113,113,0.07);border-radius:12px;padding:14px;margin-bottom:16px}
+    .callout-title{color:var(--bad);font-weight:700;margin-bottom:4px}
+    .note{font-size:11px;color:var(--muted);line-height:1.6}
+
+    /* Crypto architecture */
+    .arch-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+    @media(max-width:780px){.arch-row{grid-template-columns:1fr}}
+    .arch-card{border-radius:12px;padding:14px}
+    .arch-card.pqc{background:var(--pqc-dim);border:1px solid var(--pqc-border)}
+    .arch-card.rsa{background:var(--rsa-dim);border:1px solid var(--rsa-border)}
+    .arch-card h4{font-size:12px;font-weight:700;margin-bottom:8px}
+    .arch-card h4.pqc{color:var(--pqc)}
+    .arch-card h4.rsa{color:var(--rsa)}
+    .arch-step{display:flex;gap:8px;align-items:flex-start;margin-bottom:6px;font-size:11px}
+    .arch-step-n{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;margin-top:1px}
+    .arch-step-n.pqc{background:rgba(52,211,153,0.2);color:var(--pqc)}
+    .arch-step-n.rsa{background:rgba(248,113,113,0.2);color:var(--rsa)}
+    .arch-step-body{color:var(--text);line-height:1.4}
+    .arch-step-body .dim{color:var(--muted);font-size:10px}
+    .kv-row{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:3px}
+    .kv-row .k{color:var(--muted);font-size:10px;min-width:90px}
+    .kv-row .v{font-family:var(--mono);font-size:11px}
+
+    /* Mini sparkbar used in table */
+    .mini-bar-row{display:flex;gap:2px;align-items:center}
+    .mini-bar{height:10px;border-radius:2px;min-width:2px}
+
+    /* Separator */
+    .sep{height:1px;background:var(--border);margin:14px 0}
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="top">
-      <div>
-        <div class="title">MedVault: PQC vs RSA Comparison</div>
-        <div class="sub">
-          A readable benchmark summary with enough technical detail for audits and performance deep dives.
-          <span class="mono">source={{ results_path }}</span>
-          {% if generated_at %} · generated <span class="mono">{{ generated_at }}</span>{% endif %}
-        </div>
-      </div>
-      <div class="actions">
-        <button class="btn" id="refreshBtn">Refresh</button>
-        <button class="btn" id="startSitesBtn">Start PQC + RSA</button>
-        <button class="btn" id="stopSitesBtn">Stop PQC + RSA</button>
-        <button class="btn" id="startBenchBtn">Start Live Benchmark</button>
-        <button class="btn" id="stopBenchBtn">Stop Live Benchmark</button>
-        <a class="btn" href="/api/results" target="_blank" rel="noreferrer">Raw JSON</a>
-        <a class="btn" id="openPqcLink" href="http://127.0.0.1:{{ ports.pqc }}" target="_blank" rel="noreferrer">Open PQC Site</a>
-        <a class="btn" id="openRsaLink" href="http://127.0.0.1:{{ ports.rsa }}" target="_blank" rel="noreferrer">Open RSA Site</a>
-        <span class="pill"><b>At-rest</b> PQC (ML‑KEM + AES‑GCM) vs RSA (OAEP + AES‑GCM)</span>
-      </div>
+<div class="wrap">
+
+  <!-- Header -->
+  <div class="header">
+    <div>
+      <div class="title">MedVault · PQC vs RSA Dashboard</div>
+      <div class="sub mono">{{ results_path }}{% if generated_at %} · {{ generated_at }}{% endif %}</div>
     </div>
-
-    {% if error %}
-      <div class="callout">
-        <div><b>Cannot load results:</b> <span class="mono">{{ error }}</span></div>
-        {% if hint %}<div class="note mono">{{ hint }}</div>{% endif %}
-      </div>
-    {% endif %}
-
-    {% if highlights %}
-      <div class="grid">
-        <div class="card">
-          <h3>Executive Summary</h3>
-          <div class="note">
-            This benchmark measures end-to-end web request latency on <span class="mono">localhost</span> (Flask dev server),
-            including rendering + (for protected pages) decrypt-at-view.
-          </div>
-          <div class="hl">
-            {% if highlights.worst_slowdown %}
-            <div class="it">
-              <div class="small">Biggest RSA slowdown (mean)</div>
-              <div class="v mono">{{ highlights.worst_slowdown.op }}</div>
-              <div class="k">RSA/PQC: <span class="v mono">{{ "%.1f"|format(highlights.worst_slowdown.rsa_over_pqc) }}×</span></div>
-            </div>
-            {% endif %}
-            {% if highlights.biggest_delta %}
-            <div class="it">
-              <div class="small">Biggest absolute gap (mean)</div>
-              <div class="v mono">{{ highlights.biggest_delta.op }}</div>
-              <div class="k">Δ (RSA − PQC): <span class="v mono">{{ "%.1f"|format(highlights.biggest_delta.delta_ms) }} ms</span></div>
-            </div>
-            {% endif %}
-          </div>
-        </div>
-        <div class="card">
-          <h3>How To Read This</h3>
-          <div class="note">
-            <div><span class="badge">mean</span> typical time; <span class="badge">p95</span> tail latency.</div>
-            <div style="margin-top:6px">
-              If RSA is slower on list/detail pages, it usually means the app is doing more expensive per-record crypto work
-              (e.g., repeated key parsing or per-field unwrap) during rendering.
-            </div>
-          </div>
-          <div style="margin-top:10px" class="note">
-            Tech notes:
-            <div class="mono">- Same routes, same dataset size, separate ports</div>
-            <div class="mono">- Warmup discarded; measured iterations aggregated</div>
-            <div class="mono">- Key rotate + reencrypt included</div>
-          </div>
-        </div>
-      </div>
-    {% endif %}
-
-    <div class="tabs">
-      <button class="tab on" data-tab="overview">Overview</button>
-      <button class="tab" data-tab="technical">Technical</button>
-    </div>
-
-    <div class="pane on" id="overview">
-      <div class="card" style="margin-bottom:12px">
-        <h3>Results Table</h3>
-        <div class="note">Green means PQC faster than RSA; red means RSA faster than PQC.</div>
-      </div>
-      <table id="tbl">
-        <thead>
-          <tr>
-            <th>Operation</th>
-            <th class="right">PQC mean</th>
-            <th class="right">PQC p95</th>
-            <th class="right">RSA mean</th>
-            <th class="right">RSA p95</th>
-            <th class="right">PQC/RSA</th>
-          </tr>
-        </thead>
-        <tbody id="tbody">
-          <tr><td colspan="6" class="small">Loading…</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="pane" id="technical">
-      <div class="card">
-        <h3>Interpretation Guide</h3>
-        <div class="note">
-          <div><b>Login (POST /login)</b>: includes “secure channel setup” work (PQC KEM vs RSA setup).</div>
-          <div style="margin-top:6px"><b>Patients list/detail</b>: often decrypts multiple fields for view/search.</div>
-          <div style="margin-top:6px"><b>Keys rotate/reencrypt</b>: crypto-heavy maintenance; reencrypt time scales with number of payloads.</div>
-          <div style="margin-top:10px" class="mono">
-            Common RSA bottleneck in this codebase: repeatedly loading/parsing PEM keys for each decrypt/unwarp call.
-          </div>
-        </div>
-      </div>
-      <div class="card" style="margin-top:12px">
-        <h3>Raw Rows API</h3>
-        <div class="note">Use <span class="mono">/api/rows</span> in your report pipeline to generate plots externally.</div>
-      </div>
-    </div>
-
-    <div class="note" style="margin-top:14px">
-      Tip: start this dashboard on a dedicated port: <span class="mono">MEDVAULT_COMPARE_PORT=5050 python compare_dashboard.py</span>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <span class="site-badge pqc" id="pqcBadge"><span class="dot" id="pqcDot"></span><span id="pqcBadgeTxt">PQC :{{ ports.pqc }}</span></span>
+      <span class="site-badge rsa" id="rsaBadge"><span class="dot" id="rsaDot"></span><span id="rsaBadgeTxt">RSA :{{ ports.rsa }}</span></span>
+      <span class="bench-badge" id="benchBadge" style="display:none"><span class="dot"></span><span id="benchBadgeTxt">Benchmark running</span></span>
+      <span class="ts-badge" id="tsBadge">–</span>
     </div>
   </div>
 
+  {% if error %}
+  <div class="callout">
+    <div class="callout-title">Cannot load results</div>
+    <div class="note mono">{{ error }}</div>
+    {% if hint %}<div class="note mono" style="margin-top:6px">{{ hint }}</div>{% endif %}
+  </div>
+  {% endif %}
+
+  <!-- Stat chips -->
+  <div class="chips" id="chips">
+    <div class="chip">
+      <div class="chip-label">Login — PQC mean</div>
+      <div class="chip-val pqc" id="chip-pqc-login">–</div>
+      <div class="chip-sub">POST /login</div>
+    </div>
+    <div class="chip">
+      <div class="chip-label">Login — RSA mean</div>
+      <div class="chip-val rsa" id="chip-rsa-login">–</div>
+      <div class="chip-sub">POST /login</div>
+    </div>
+    <div class="chip">
+      <div class="chip-label">Biggest RSA slowdown</div>
+      <div class="chip-val ratio" id="chip-worst-ratio">–</div>
+      <div class="chip-sub" id="chip-worst-op">–</div>
+    </div>
+    <div class="chip">
+      <div class="chip-label">Biggest Δ (RSA − PQC)</div>
+      <div class="chip-val ratio" id="chip-biggest-delta">–</div>
+      <div class="chip-sub" id="chip-delta-op">–</div>
+    </div>
+    {% if highlights and highlights.worst_slowdown %}
+    <div class="chip">
+      <div class="chip-label">RSA / PQC (worst op)</div>
+      <div class="chip-val rsa">{{ "%.1f"|format(highlights.worst_slowdown.rsa_over_pqc) }}×</div>
+      <div class="chip-sub mono">{{ highlights.worst_slowdown.op }}</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Actions -->
+  <div class="actions">
+    <div class="btn-group">
+      <button class="btn" id="startSitesBtn">▶ Start Sites</button>
+      <button class="btn danger" id="stopSitesBtn">■ Stop Sites</button>
+    </div>
+    <div class="btn-group">
+      <button class="btn" id="startBenchBtn">⚡ Start Benchmark</button>
+      <button class="btn danger" id="stopBenchBtn">■ Stop</button>
+    </div>
+    <div class="option-row">
+      <label><input type="checkbox" id="optWrites"> Include writes</label>
+      <label><input type="checkbox" id="optKeyops"> Include key ops</label>
+    </div>
+    <a class="btn" href="/api/results" target="_blank" rel="noreferrer">⬇ Raw JSON</a>
+    <a class="btn" id="openPqcLink" href="http://127.0.0.1:{{ ports.pqc }}" target="_blank" rel="noreferrer">Open PQC ↗</a>
+    <a class="btn" id="openRsaLink" href="http://127.0.0.1:{{ ports.rsa }}" target="_blank" rel="noreferrer">Open RSA ↗</a>
+    <button class="btn" id="refreshBtn">↺ Refresh</button>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab on" data-tab="overview">Overview</button>
+    <button class="tab" data-tab="charts">Charts</button>
+    <button class="tab" data-tab="detail">Detail Table</button>
+    <button class="tab" data-tab="crypto">Crypto Architecture</button>
+  </div>
+
+  <!-- Overview pane -->
+  <div class="pane on" id="overview">
+    <div class="grid2">
+      <div class="card">
+        <h3>How to read this</h3>
+        <div class="note">
+          <b>mean</b> = typical latency across measured iterations.<br>
+          <b>p95</b> = 95th percentile (tail). <b>Speedup</b> = RSA mean ÷ PQC mean.<br><br>
+          <b>Login</b> includes KEM / RSA key-exchange overhead on each request.<br>
+          <b>Patient list / detail</b> decrypts multiple fields per record on every page load — the main RSA bottleneck here is repeated PEM key parsing and per-field RSA-OAEP unwrap.<br>
+          <b>Admin keys</b> queries the KMS table and lists all key versions.
+        </div>
+      </div>
+      <div class="card">
+        <h3>Methodology</h3>
+        <div class="note">
+          <div class="kv-row"><span class="k">Server</span><span class="v">Flask dev (localhost, same machine)</span></div>
+          <div class="kv-row"><span class="k">Auth</span><span class="v">admin@tkh.edu.eg</span></div>
+          <div class="kv-row"><span class="k">PQC KEM</span><span class="v">ML-KEM-768 (FIPS 203)</span></div>
+          <div class="kv-row"><span class="k">RSA bits</span><span class="v">{{ (highlights.rsa_bits if highlights and highlights.rsa_bits else 3072) }}</span></div>
+          <div class="kv-row"><span class="k">Bulk cipher</span><span class="v">AES-256-GCM (both modes)</span></div>
+          <div class="kv-row"><span class="k">Warmup</span><span class="v">discarded before aggregation</span></div>
+          <div class="kv-row"><span class="k">Auto-refresh</span><span class="v">every 4 s while benchmark runs</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Results snapshot</h3>
+      <div class="tbl-wrap" style="margin-top:6px">
+        <table>
+          <thead>
+            <tr>
+              <th>Operation</th>
+              <th class="right">PQC mean</th>
+              <th class="right">PQC p95</th>
+              <th class="right">RSA mean</th>
+              <th class="right">RSA p95</th>
+              <th class="right">Speedup (PQC)</th>
+              <th class="right">Visual</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-overview">
+            <tr><td colspan="7" class="note" style="padding:14px">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts pane -->
+  <div class="pane" id="charts">
+    <div class="chart-row">
+      <div class="card">
+        <h3>Mean latency — all operations (ms)</h3>
+        <div class="chart-container"><canvas id="chartMean"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>p95 latency — all operations (ms)</h3>
+        <div class="chart-container"><canvas id="chartP95"></canvas></div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <h3>Speedup ratio (RSA mean ÷ PQC mean) — higher = PQC faster</h3>
+      <div class="chart-container" style="height:260px"><canvas id="chartRatio"></canvas></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Login latency breakdown</h3>
+        <div class="chart-container" style="height:200px"><canvas id="chartLogin"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Data pages (dashboard, patients, detail)</h3>
+        <div class="chart-container" style="height:200px"><canvas id="chartPages"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detail table pane -->
+  <div class="pane" id="detail">
+    <div class="card" style="margin-bottom:12px">
+      <h3>Full detail table</h3>
+      <div class="note">Includes sample count, min/max, and success rate per operation.</div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Operation</th>
+            <th class="center">n</th>
+            <th class="right">PQC mean</th>
+            <th class="right">PQC p95</th>
+            <th class="right">PQC min</th>
+            <th class="right">PQC max</th>
+            <th class="right">RSA mean</th>
+            <th class="right">RSA p95</th>
+            <th class="right">RSA min</th>
+            <th class="right">RSA max</th>
+            <th class="right">Speedup</th>
+            <th class="center">OK%</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-detail">
+          <tr><td colspan="12" class="note" style="padding:14px">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Crypto architecture pane -->
+  <div class="pane" id="crypto">
+    <div class="arch-row">
+      <div class="arch-card pqc">
+        <h4 class="pqc">Post-Quantum (PQC) Mode — FIPS 203</h4>
+        <div class="arch-step">
+          <div class="arch-step-n pqc">1</div>
+          <div class="arch-step-body">
+            <b>KEM key exchange</b> — ML-KEM-768 (Kyber)<br>
+            <span class="dim">Generates a 32-byte shared secret via lattice-based KEM. Resistant to quantum attacks (Grover + Shor irrelevant). CT size ≈ 1088 bytes.</span>
+          </div>
+        </div>
+        <div class="arch-step">
+          <div class="arch-step-n pqc">2</div>
+          <div class="arch-step-body">
+            <b>Key derivation</b> — custom KDF (counter-mode SHA-256)<br>
+            <span class="dim">Derives a 32-byte AEAD key per context: <span class="mono">aead:{hospital}:{field}:{perm}:{kem}</span>.</span>
+          </div>
+        </div>
+        <div class="arch-step">
+          <div class="arch-step-n pqc">3</div>
+          <div class="arch-step-body">
+            <b>Bulk encryption</b> — AES-256-GCM<br>
+            <span class="dim">Each field encrypted with a fresh 12-byte nonce + AAD binding hospital, field, permission scope. KEM ciphertext stored in JSON payload.</span>
+          </div>
+        </div>
+        <div class="arch-step">
+          <div class="arch-step-n pqc">4</div>
+          <div class="arch-step-body">
+            <b>Audit signing</b> — Ed25519<br>
+            <span class="dim">Per-hospital signing keypair. Audit export bundles are Ed25519-signed over (hid, count, head_hash, exported_at).</span>
+          </div>
+        </div>
+        <div class="arch-step">
+          <div class="arch-step-n pqc">5</div>
+          <div class="arch-step-body">
+            <b>HE demo</b> — Paillier (toy, 512-bit)<br>
+            <span class="dim">Additive homomorphic encryption for encrypted-sum computation demo. Not used for storage.</span>
+          </div>
+        </div>
+      </div>
+      <div class="arch-card rsa">
+        <h4 class="rsa">Classic RSA Mode — comparison baseline</h4>
+        <div class="arch-step">
+          <div class="arch-step-n rsa">1</div>
+          <div class="arch-step-body">
+            <b>Key exchange</b> — RSA-3072-OAEP-SHA512<br>
+            <span class="dim">Session key encrypted with RSA public key. Vulnerable to Shor's algorithm on a quantum computer. CT size = RSA modulus size.</span>
+          </div>
+        </div>
+        <div class="arch-step">
+          <div class="arch-step-n rsa">2</div>
+          <div class="arch-step-body">
+            <b>Envelope encryption (DEK)</b> — per-field random 32-byte key<br>
+            <span class="dim">Each field gets a unique random DEK. DEK wrapped with RSA-OAEP-SHA512 and stored alongside ciphertext (v3 format).</span>
+          </div>
+        </div>
+        <div class="arch-step">
+          <div class="arch-step-n rsa">3</div>
+          <div class="arch-step-body">
+            <b>Bulk encryption</b> — AES-256-GCM<br>
+            <span class="dim">Identical to PQC path. AAD binds hospital, field, permission scope, mode. 12-byte random nonce per encryption.</span>
+          </div>
+        </div>
+        <div class="arch-step">
+          <div class="arch-step-n rsa">4</div>
+          <div class="arch-step-body">
+            <b>Key wrapping KMS</b> — per-hospital RSA keypair<br>
+            <span class="dim">RSA wrap keys scoped per permission level (patients, labs, prescriptions, surgery, imaging). Key rotation rewraps DEK under new key without touching ciphertext.</span>
+          </div>
+        </div>
+        <div class="arch-step">
+          <div class="arch-step-n rsa">5</div>
+          <div class="arch-step-body">
+            <b>Audit signing</b> — Ed25519 (same as PQC)<br>
+            <span class="dim">The audit log signing mechanism is identical in both modes.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>Why RSA is slower on data pages</h3>
+        <div class="note">
+          On every page load that shows patient data, the server decrypts each encrypted field individually.<br><br>
+          <b>RSA path per field:</b><br>
+          1. Deserialize PEM → RSA private key object<br>
+          2. RSA-OAEP unwrap to recover DEK (expensive modular exponentiation)<br>
+          3. AES-256-GCM decrypt<br><br>
+          <b>PQC path per field:</b><br>
+          1. ML-KEM decapsulation (fast, constant-time lattice op)<br>
+          2. KDF → derive AEAD key<br>
+          3. AES-256-GCM decrypt<br><br>
+          With many fields per patient (phone, address, diagnosis, notes), RSA's cost multiplies. The 3072-bit modular exponentiation alone takes ~1–5 ms per call on modern hardware.
+        </div>
+      </div>
+      <div class="card">
+        <h3>Payload format comparison</h3>
+        <div class="note">
+          <b>PQC payload (v1):</b><br>
+          <span class="mono" style="font-size:10px;line-height:1.8">
+            mode: "pqc"<br>
+            alg: "ML-KEM+AES-256-GCM"<br>
+            kem: "ml_kem_768"<br>
+            kem_ct: &lt;base64, 1088B&gt;<br>
+            nonce: &lt;base64, 12B&gt;<br>
+            ct: &lt;base64, ciphertext&gt;<br>
+            kem_kid / kem_kv: key ID + version
+          </span>
+          <div style="margin-top:10px"><b>RSA payload (v3):</b><br>
+          <span class="mono" style="font-size:10px;line-height:1.8">
+            mode: "rsa"<br>
+            alg: "RSA-3072-OAEP-SHA512+AES-256-GCM"<br>
+            dek_wrapped: &lt;base64, 384B&gt;<br>
+            nonce: &lt;base64, 12B&gt;<br>
+            ct: &lt;base64, ciphertext&gt;<br>
+            rsa_kid / rsa_kv: key ID + version
+          </span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="card">
+      <h3>KMS key scoping (both modes)</h3>
+      <div class="note">
+        Keys are scoped per hospital × permission level to limit blast radius. Rotating a <span class="mono">pqc_kem:patients</span> key does not affect <span class="mono">pqc_kem:labs</span> data.<br><br>
+        <b>PQC mode scopes:</b> <span class="mono">pqc_kem:{patients|labs|prescriptions|surgery|imaging}</span><br>
+        <b>RSA mode scopes:</b> <span class="mono">rsa_wrap:{patients|labs|prescriptions|surgery|imaging}</span><br>
+        <b>Audit signing:</b> <span class="mono">audit_sign</span> (Ed25519, per hospital)<br>
+        <b>Master key:</b> <span class="mono">master</span> (RAW-32, global — used for backward-compat hospital-key derivation)
+      </div>
+    </div>
+  </div>
+
+  <div class="note" style="margin-top:18px">
+    Run this dashboard: <span class="mono">MEDVAULT_COMPARE_PORT=5050 python compare_dashboard.py</span>
+  </div>
+</div>
+
 <script>
-  function fmt(ms){ return (ms || 0).toFixed(2) + " ms"; }
-  function cls(ratio){
-    if (!ratio) return "";
-    if (ratio < 0.9) return "good";
-    if (ratio > 1.1) return "bad";
-    return "warn";
+// ──────────────────────────────────────────────
+//  Helpers
+// ──────────────────────────────────────────────
+const fmt = ms => ms != null ? ms.toFixed(2) + " ms" : "—";
+const fmtShort = ms => ms != null ? ms.toFixed(1) : "—";
+const pct = r => r != null ? (r * 100).toFixed(0) + "%" : "—";
+
+function speedupBadge(rsa, pqc) {
+  if (!rsa || !pqc) return '<span class="speed-badge neutral">—</span>';
+  const r = rsa / pqc;
+  if (r > 1.15) return `<span class="speed-badge fast">${r.toFixed(1)}× faster</span>`;
+  if (r < 0.85) return `<span class="speed-badge slow">${(1/r).toFixed(1)}× slower</span>`;
+  return `<span class="speed-badge neutral">${r.toFixed(2)}×</span>`;
+}
+
+function ratioBar(rsa, pqc) {
+  if (!rsa || !pqc) return "";
+  const r = Math.min(rsa / pqc, 20);
+  const pct = Math.min(100, (r / 20) * 100);
+  const cls = r > 1 ? "pqc-faster" : "rsa-faster";
+  return `<div class="ratio-bar-wrap"><div class="ratio-bar ${cls}" style="width:${pct}%"></div></div>`;
+}
+
+// ──────────────────────────────────────────────
+//  Chart.js instances
+// ──────────────────────────────────────────────
+const CHART_DEFAULTS = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: { labels: { color: "#8aa0bd", font: { size: 11 } } },
+    tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y?.toFixed(2)} ms` } },
+  },
+  scales: {
+    x: { ticks: { color: "#8aa0bd", font: { size: 10 }, maxRotation: 30 }, grid: { color: "rgba(82,161,255,0.06)" } },
+    y: { ticks: { color: "#8aa0bd", font: { size: 10 }, callback: v => v + " ms" }, grid: { color: "rgba(82,161,255,0.06)" } },
+  },
+};
+
+const RATIO_DEFAULTS = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: { display: false },
+    tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed.y?.toFixed(2)}×` } },
+  },
+  scales: {
+    x: { ticks: { color: "#8aa0bd", font: { size: 10 }, maxRotation: 30 }, grid: { color: "rgba(82,161,255,0.06)" } },
+    y: {
+      ticks: { color: "#8aa0bd", font: { size: 10 }, callback: v => v + "×" },
+      grid: { color: "rgba(82,161,255,0.06)" },
+      min: 0,
+    },
+  },
+};
+
+let charts = {};
+
+function destroyChart(id) {
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+}
+
+function makeBarChart(id, labels, pqcData, rsaData, opts = {}) {
+  destroyChart(id);
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  charts[id] = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [
+        { label: "PQC (ML-KEM)", data: pqcData, backgroundColor: "rgba(52,211,153,0.55)", borderColor: "#34d399", borderWidth: 1, borderRadius: 4 },
+        { label: "RSA-3072", data: rsaData, backgroundColor: "rgba(248,113,113,0.55)", borderColor: "#f87171", borderWidth: 1, borderRadius: 4 },
+      ],
+    },
+    options: { ...CHART_DEFAULTS, ...opts },
+  });
+}
+
+function makeRatioChart(id, labels, ratios) {
+  destroyChart(id);
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  const colors = ratios.map(r => r > 1.5 ? "rgba(52,211,153,0.7)" : r > 1 ? "rgba(52,211,153,0.4)" : "rgba(248,113,113,0.55)");
+  const borders = ratios.map(r => r > 1 ? "#34d399" : "#f87171");
+  charts[id] = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [{
+        label: "RSA / PQC ratio",
+        data: ratios,
+        backgroundColor: colors,
+        borderColor: borders,
+        borderWidth: 1,
+        borderRadius: 4,
+      }],
+    },
+    options: {
+      ...RATIO_DEFAULTS,
+      plugins: {
+        ...RATIO_DEFAULTS.plugins,
+        annotation: { annotations: { line1: { type: "line", yMin: 1, yMax: 1, borderColor: "rgba(251,191,36,0.5)", borderWidth: 1, borderDash: [4, 4] } } },
+      },
+    },
+  });
+}
+
+// ──────────────────────────────────────────────
+//  Data loading
+// ──────────────────────────────────────────────
+let _lastRows = [];
+
+async function loadRows() {
+  const res = await fetch("/api/rows", { cache: "no-store" });
+  if (!res.ok) {
+    const msg = await res.text();
+    document.getElementById("tbody-overview").innerHTML = `<tr><td colspan="7" class="note" style="padding:14px">Error: ${msg}</td></tr>`;
+    document.getElementById("tbody-detail").innerHTML = `<tr><td colspan="12" class="note" style="padding:14px">Error: ${msg}</td></tr>`;
+    return;
+  }
+  const data = await res.json();
+  _lastRows = data.rows || [];
+  const genAt = data.generated_at || "";
+  document.getElementById("tsBadge").textContent = genAt ? `Updated ${genAt}` : "–";
+
+  // Update stat chips
+  const login = _lastRows.find(r => r.op === "POST /login");
+  if (login) {
+    document.getElementById("chip-pqc-login").textContent = fmt(login.pqc_mean_ms);
+    document.getElementById("chip-rsa-login").textContent = fmt(login.rsa_mean_ms);
   }
 
-  async function loadRows(){
-    const res = await fetch("/api/rows", {cache:"no-store"});
-    if(!res.ok){
-      const txt = await res.text();
-      document.getElementById("tbody").innerHTML = `<tr><td colspan="6" class="small">Error: ${txt}</td></tr>`;
-      return;
-    }
-    const data = await res.json();
-    const rows = data.rows || [];
-    const tbody = document.getElementById("tbody");
-    tbody.innerHTML = "";
-    for(const r of rows){
-      const ratio = r.ratio_mean || 0;
-      const ratioTxt = ratio ? ratio.toFixed(2) + "×" : "—";
-      const c = cls(ratio);
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td class="m">${r.op}</td>
-        <td class="right m">${fmt(r.pqc_mean_ms)}</td>
-        <td class="right m">${fmt(r.pqc_p95_ms)}</td>
-        <td class="right m">${fmt(r.rsa_mean_ms)}</td>
-        <td class="right m">${fmt(r.rsa_p95_ms)}</td>
-        <td class="right m ${c}">${ratioTxt}</td>
-      `;
-      tbody.appendChild(tr);
-    }
+  // Worst slowdown
+  let worstR = null, worstDelta = null;
+  for (const r of _lastRows) {
+    if (!r.pqc_mean_ms || !r.rsa_mean_ms) continue;
+    const ratio = r.rsa_mean_ms / r.pqc_mean_ms;
+    if (!worstR || ratio > worstR.ratio) worstR = { ...r, ratio };
+    const delta = r.rsa_mean_ms - r.pqc_mean_ms;
+    if (!worstDelta || delta > worstDelta.delta) worstDelta = { ...r, delta };
+  }
+  if (worstR) {
+    document.getElementById("chip-worst-ratio").textContent = worstR.ratio.toFixed(1) + "×";
+    document.getElementById("chip-worst-op").textContent = worstR.op;
+  }
+  if (worstDelta) {
+    document.getElementById("chip-biggest-delta").textContent = fmtShort(worstDelta.delta) + " ms";
+    document.getElementById("chip-delta-op").textContent = worstDelta.op;
   }
 
-  document.getElementById("refreshBtn").addEventListener("click", loadRows);
-  loadRows();
+  renderTables(_lastRows);
+  renderCharts(_lastRows);
+}
 
-  async function refreshSiteStatus(){
-    const res = await fetch("/api/sites/status", {cache:"no-store"});
-    if(!res.ok) return;
+function renderTables(rows) {
+  // Overview table
+  const ovTbody = document.getElementById("tbody-overview");
+  ovTbody.innerHTML = "";
+  for (const r of rows) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="m">${r.op}</td>
+      <td class="right m" style="color:var(--pqc)">${fmt(r.pqc_mean_ms)}</td>
+      <td class="right m" style="color:var(--muted)">${fmt(r.pqc_p95_ms)}</td>
+      <td class="right m" style="color:var(--rsa)">${fmt(r.rsa_mean_ms)}</td>
+      <td class="right m" style="color:var(--muted)">${fmt(r.rsa_p95_ms)}</td>
+      <td class="right">${speedupBadge(r.rsa_mean_ms, r.pqc_mean_ms)}</td>
+      <td class="right">${ratioBar(r.rsa_mean_ms, r.pqc_mean_ms)}</td>`;
+    ovTbody.appendChild(tr);
+  }
+
+  // Detail table
+  const dtTbody = document.getElementById("tbody-detail");
+  dtTbody.innerHTML = "";
+  for (const r of rows) {
+    const ok = r.pqc_ok_rate != null ? Math.round(Math.min(r.pqc_ok_rate, r.rsa_ok_rate ?? r.pqc_ok_rate) * 100) : null;
+    const n = r.pqc_n || r.rsa_n || "—";
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="m">${r.op}</td>
+      <td class="center m" style="color:var(--muted)">${n}</td>
+      <td class="right m" style="color:var(--pqc)">${fmt(r.pqc_mean_ms)}</td>
+      <td class="right m" style="color:var(--muted)">${fmt(r.pqc_p95_ms)}</td>
+      <td class="right m" style="color:var(--muted)">${fmt(r.pqc_min_ms)}</td>
+      <td class="right m" style="color:var(--muted)">${fmt(r.pqc_max_ms)}</td>
+      <td class="right m" style="color:var(--rsa)">${fmt(r.rsa_mean_ms)}</td>
+      <td class="right m" style="color:var(--muted)">${fmt(r.rsa_p95_ms)}</td>
+      <td class="right m" style="color:var(--muted)">${fmt(r.rsa_min_ms)}</td>
+      <td class="right m" style="color:var(--muted)">${fmt(r.rsa_max_ms)}</td>
+      <td class="right">${speedupBadge(r.rsa_mean_ms, r.pqc_mean_ms)}</td>
+      <td class="center m" style="color:${ok === 100 ? "var(--good)" : "var(--warn)"}">${ok != null ? ok + "%" : "—"}</td>`;
+    dtTbody.appendChild(tr);
+  }
+}
+
+function renderCharts(rows) {
+  const labels = rows.map(r => r.op.replace("GET /", "GET /").replace("POST /", "POST /"));
+  const shortLabels = labels.map(l => l.length > 22 ? l.slice(0, 20) + "…" : l);
+  const pqcMeans = rows.map(r => r.pqc_mean_ms || 0);
+  const rsaMeans = rows.map(r => r.rsa_mean_ms || 0);
+  const pqcP95  = rows.map(r => r.pqc_p95_ms || 0);
+  const rsaP95  = rows.map(r => r.rsa_p95_ms || 0);
+  const ratios  = rows.map(r => (r.pqc_mean_ms && r.rsa_mean_ms) ? r.rsa_mean_ms / r.pqc_mean_ms : 0);
+
+  makeBarChart("chartMean", shortLabels, pqcMeans, rsaMeans);
+  makeBarChart("chartP95",  shortLabels, pqcP95,   rsaP95);
+  makeRatioChart("chartRatio", shortLabels, ratios);
+
+  // Login detail
+  const loginOps = rows.filter(r => r.op.includes("login") || r.op.includes("Login"));
+  if (loginOps.length) {
+    makeBarChart("chartLogin",
+      loginOps.map(r => r.op),
+      loginOps.map(r => r.pqc_mean_ms || 0),
+      loginOps.map(r => r.rsa_mean_ms || 0));
+  }
+
+  // Data pages
+  const pageOps = rows.filter(r => ["/dashboard","/patients","/patients/:id","/encryption"].some(p => r.op.includes(p)));
+  if (pageOps.length) {
+    makeBarChart("chartPages",
+      pageOps.map(r => r.op),
+      pageOps.map(r => r.pqc_mean_ms || 0),
+      pageOps.map(r => r.rsa_mean_ms || 0));
+  }
+}
+
+// ──────────────────────────────────────────────
+//  Site & benchmark status
+// ──────────────────────────────────────────────
+async function refreshSiteStatus() {
+  try {
+    const res = await fetch("/api/sites/status", { cache: "no-store" });
+    if (!res.ok) return;
     const st = await res.json();
-    const pqc = st.pqc || {};
-    const rsa = st.rsa || {};
-    const pqcHref = `http://127.0.0.1:${pqc.port || {{ ports.pqc }}}`;
-    const rsaHref = `http://127.0.0.1:${rsa.port || {{ ports.rsa }}}`;
+    const pqc = st.pqc || {}, rsa = st.rsa || {};
+
+    const pqcDot = document.getElementById("pqcDot");
+    const rsaDot = document.getElementById("rsaDot");
+    pqcDot.className = "dot " + (pqc.online ? "online" : "offline");
+    rsaDot.className = "dot " + (rsa.online ? "online" : "offline");
+    document.getElementById("pqcBadgeTxt").textContent = pqc.online
+      ? `PQC :${pqc.port} ✓` : `PQC :${pqc.port} offline`;
+    document.getElementById("rsaBadgeTxt").textContent = rsa.online
+      ? `RSA :${rsa.port} ✓` : `RSA :${rsa.port} offline`;
+
     const pqcLink = document.getElementById("openPqcLink");
     const rsaLink = document.getElementById("openRsaLink");
-    pqcLink.href = pqcHref;
-    rsaLink.href = rsaHref;
-    pqcLink.textContent = pqc.online ? `Open PQC Site (:${pqc.port})` : `Open PQC Site (offline :${pqc.port})`;
-    rsaLink.textContent = rsa.online ? `Open RSA Site (:${rsa.port})` : `Open RSA Site (offline :${rsa.port})`;
-    pqcLink.style.opacity = pqc.online ? "1" : "0.75";
-    rsaLink.style.opacity = rsa.online ? "1" : "0.75";
-  }
+    pqcLink.href = `http://127.0.0.1:${pqc.port || {{ ports.pqc }}}`;
+    rsaLink.href = `http://127.0.0.1:${rsa.port || {{ ports.rsa }}}`;
+    pqcLink.style.opacity = pqc.online ? "1" : "0.6";
+    rsaLink.style.opacity = rsa.online ? "1" : "0.6";
+  } catch(e) {}
+}
 
-  document.getElementById("startSitesBtn").addEventListener("click", async ()=>{
-    await fetch("/api/sites/start", {method:"POST"});
-    await refreshSiteStatus();
-  });
-  document.getElementById("stopSitesBtn").addEventListener("click", async ()=>{
-    await fetch("/api/sites/stop", {method:"POST"});
-    await refreshSiteStatus();
-  });
-
-  async function refreshBenchStatus(){
-    const res = await fetch("/api/benchmark/status", {cache:"no-store"});
-    if(!res.ok) return;
+async function refreshBenchStatus() {
+  try {
+    const res = await fetch("/api/benchmark/status", { cache: "no-store" });
+    if (!res.ok) return;
     const st = await res.json();
+    const badge = document.getElementById("benchBadge");
     const startBtn = document.getElementById("startBenchBtn");
-    const stopBtn = document.getElementById("stopBenchBtn");
-    if(st.running){
-      startBtn.textContent = `Live Benchmark Running (pid ${st.pid})`;
-      startBtn.style.opacity = "0.85";
-      stopBtn.style.opacity = "1";
-    }else{
-      startBtn.textContent = "Start Live Benchmark";
+    if (st.running) {
+      badge.style.display = "inline-flex";
+      document.getElementById("benchBadgeTxt").textContent = `Benchmark running (pid ${st.pid})`;
+      startBtn.textContent = "⚡ Running…";
+      startBtn.style.opacity = "0.7";
+    } else {
+      badge.style.display = "none";
+      startBtn.textContent = "⚡ Start Benchmark";
       startBtn.style.opacity = "1";
-      stopBtn.style.opacity = "0.85";
     }
-  }
+  } catch(e) {}
+}
 
-  document.getElementById("startBenchBtn").addEventListener("click", async ()=>{
-    // Safe defaults: non-mutating live benchmark, updates benchmark_results.json periodically.
-    await fetch("/api/benchmark/start?runs=8&warmup=2&every_sec=10", {method:"POST"});
-    await refreshBenchStatus();
+// ──────────────────────────────────────────────
+//  Button handlers
+// ──────────────────────────────────────────────
+document.getElementById("refreshBtn").addEventListener("click", async () => {
+  await Promise.all([loadRows(), refreshSiteStatus(), refreshBenchStatus()]);
+});
+
+document.getElementById("startSitesBtn").addEventListener("click", async () => {
+  await fetch("/api/sites/start", { method: "POST" });
+  await refreshSiteStatus();
+});
+document.getElementById("stopSitesBtn").addEventListener("click", async () => {
+  await fetch("/api/sites/stop", { method: "POST" });
+  await refreshSiteStatus();
+});
+
+document.getElementById("startBenchBtn").addEventListener("click", async () => {
+  const writes = document.getElementById("optWrites").checked ? "1" : "0";
+  const keyops = document.getElementById("optKeyops").checked ? "1" : "0";
+  await fetch(`/api/benchmark/start?runs=8&warmup=2&every_sec=10&include_writes=${writes}&include_keyops=${keyops}`, { method: "POST" });
+  await refreshBenchStatus();
+});
+document.getElementById("stopBenchBtn").addEventListener("click", async () => {
+  await fetch("/api/benchmark/stop", { method: "POST" });
+  await refreshBenchStatus();
+});
+
+// ──────────────────────────────────────────────
+//  Tabs
+// ──────────────────────────────────────────────
+document.querySelectorAll(".tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(b => b.classList.remove("on"));
+    document.querySelectorAll(".pane").forEach(p => p.classList.remove("on"));
+    btn.classList.add("on");
+    document.getElementById(btn.dataset.tab).classList.add("on");
+    // Re-render charts when switching to charts tab (canvas sizing fix)
+    if (btn.dataset.tab === "charts" && _lastRows.length) renderCharts(_lastRows);
   });
-  document.getElementById("stopBenchBtn").addEventListener("click", async ()=>{
-    await fetch("/api/benchmark/stop", {method:"POST"});
-    await refreshBenchStatus();
-  });
+});
 
-  refreshSiteStatus();
-  refreshBenchStatus();
+// ──────────────────────────────────────────────
+//  Auto-refresh
+// ──────────────────────────────────────────────
+loadRows();
+refreshSiteStatus();
+refreshBenchStatus();
 
-  // Auto-refresh table while benchmark runs
-  setInterval(async ()=>{
-    await refreshSiteStatus();
-    await refreshBenchStatus();
-    await loadRows();
-  }, 4000);
-
-  // Tabs
-  document.querySelectorAll(".tab").forEach(btn=>{
-    btn.addEventListener("click", ()=>{
-      document.querySelectorAll(".tab").forEach(b=>b.classList.remove("on"));
-      document.querySelectorAll(".pane").forEach(p=>p.classList.remove("on"));
-      btn.classList.add("on");
-      document.getElementById(btn.dataset.tab).classList.add("on");
-    });
-  });
+setInterval(async () => {
+  await refreshSiteStatus();
+  await refreshBenchStatus();
+  await loadRows();
+}, 4000);
 </script>
 </body>
 </html>

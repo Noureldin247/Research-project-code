@@ -33,14 +33,29 @@ class Row:
     op: str
     pqc_mean_ms: float
     pqc_p95_ms: float
+    pqc_min_ms: float
+    pqc_max_ms: float
+    pqc_n: int
+    pqc_ok_rate: float
     rsa_mean_ms: float
     rsa_p95_ms: float
+    rsa_min_ms: float
+    rsa_max_ms: float
+    rsa_n: int
+    rsa_ok_rate: float
 
     @property
     def ratio_mean(self) -> float:
         if self.rsa_mean_ms <= 0:
             return 0.0
         return self.pqc_mean_ms / self.rsa_mean_ms
+
+    @property
+    def speedup(self) -> float:
+        """RSA mean / PQC mean — how many times faster PQC is."""
+        if self.pqc_mean_ms <= 0:
+            return 0.0
+        return self.rsa_mean_ms / self.pqc_mean_ms
 
 
 def _build_rows(results: dict) -> list[Row]:
@@ -56,14 +71,22 @@ def _build_rows(results: dict) -> list[Row]:
                 op=op,
                 pqc_mean_ms=float(p.get("mean_ms") or 0.0),
                 pqc_p95_ms=float(p.get("p95_ms") or 0.0),
+                pqc_min_ms=float(p.get("min_ms") or 0.0),
+                pqc_max_ms=float(p.get("max_ms") or 0.0),
+                pqc_n=int(p.get("n") or 0),
+                pqc_ok_rate=float(p.get("status_ok_rate") or 0.0),
                 rsa_mean_ms=float(r.get("mean_ms") or 0.0),
                 rsa_p95_ms=float(r.get("p95_ms") or 0.0),
+                rsa_min_ms=float(r.get("min_ms") or 0.0),
+                rsa_max_ms=float(r.get("max_ms") or 0.0),
+                rsa_n=int(r.get("n") or 0),
+                rsa_ok_rate=float(r.get("status_ok_rate") or 0.0),
             )
         )
     return rows
 
 
-def _highlights(rows: list[Row]) -> dict:
+def _highlights(rows: list[Row], results: dict | None = None) -> dict:
     # Biggest "RSA slower than PQC" by mean: rsa_mean / pqc_mean
     worst = None
     for row in rows:
@@ -79,6 +102,10 @@ def _highlights(rows: list[Row]) -> dict:
         delta = row.rsa_mean_ms - row.pqc_mean_ms
         if (biggest_delta is None) or (delta > biggest_delta[0]):
             biggest_delta = (delta, row)
+
+    rsa_bits = None
+    if results:
+        rsa_bits = (results.get("rsa") or {}).get("rsa_bits")
 
     return {
         "worst_slowdown": {
@@ -97,6 +124,7 @@ def _highlights(rows: list[Row]) -> dict:
         }
         if biggest_delta
         else None,
+        "rsa_bits": rsa_bits,
     }
 
 
@@ -167,7 +195,7 @@ def create_app() -> Flask:
             hint=results.get("hint"),
             ports=ports,
             status=status,
-            highlights=_highlights(rows) if rows else None,
+            highlights=_highlights(rows, results) if rows else None,
         )
 
     @app.get("/api/results")
@@ -188,9 +216,18 @@ def create_app() -> Flask:
                         "op": r.op,
                         "pqc_mean_ms": r.pqc_mean_ms,
                         "pqc_p95_ms": r.pqc_p95_ms,
+                        "pqc_min_ms": r.pqc_min_ms,
+                        "pqc_max_ms": r.pqc_max_ms,
+                        "pqc_n": r.pqc_n,
+                        "pqc_ok_rate": r.pqc_ok_rate,
                         "rsa_mean_ms": r.rsa_mean_ms,
                         "rsa_p95_ms": r.rsa_p95_ms,
+                        "rsa_min_ms": r.rsa_min_ms,
+                        "rsa_max_ms": r.rsa_max_ms,
+                        "rsa_n": r.rsa_n,
+                        "rsa_ok_rate": r.rsa_ok_rate,
                         "ratio_mean": r.ratio_mean,
+                        "speedup": r.speedup,
                     }
                     for r in rows
                 ],
