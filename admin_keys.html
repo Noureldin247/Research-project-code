@@ -58,14 +58,13 @@
   <div class="ch"><span class="ct">Master Key (Global)</span></div>
   {% if master_keys %}
   <table>
-    <thead><tr><th>Version</th><th>Status</th><th>Created</th><th>Key ID</th><th>Action</th></tr></thead>
+    <thead><tr><th>Version</th><th>Status</th><th>Created</th><th>Action</th></tr></thead>
     <tbody>
       {% for k in master_keys %}
       <tr>
         <td><span class="mono">v{{ k.version }}</span></td>
         <td><span class="badge {{ k.status }}">{{ k.status }}</span></td>
         <td><span class="mono">{{ k.created_at[:19].replace('T',' ') }}</span></td>
-        <td><span class="mono">{{ k.id }}</span></td>
         <td>
           {% if k.status != 'revoked' %}
           <form method="post" action="{{ url_for('admin_revoke_key') }}">
@@ -93,14 +92,13 @@
   {% set keys = rsa_keys.get(p, []) %}
   {% if keys %}
   <table>
-    <thead><tr><th>Version</th><th>Status</th><th>Created</th><th>Key ID</th><th>Action</th></tr></thead>
+    <thead><tr><th>Version</th><th>Status</th><th>Created</th><th>Action</th></tr></thead>
     <tbody>
       {% for k in keys %}
       <tr>
         <td><span class="mono">v{{ k.version }}</span></td>
         <td><span class="badge {{ k.status }}">{{ k.status }}</span></td>
         <td><span class="mono">{{ k.created_at[:19].replace('T',' ') }}</span></td>
-        <td><span class="mono">{{ k.id }}</span></td>
         <td>
           {% if k.status != 'revoked' %}
           <form method="post" action="{{ url_for('admin_revoke_key') }}">
@@ -125,14 +123,13 @@
   {% set keys = pqc_keys.get(p, []) %}
   {% if keys %}
   <table>
-    <thead><tr><th>Version</th><th>Status</th><th>Created</th><th>Key ID</th><th>Action</th></tr></thead>
+    <thead><tr><th>Version</th><th>Status</th><th>Created</th><th>Action</th></tr></thead>
     <tbody>
       {% for k in keys %}
       <tr>
         <td><span class="mono">v{{ k.version }}</span></td>
         <td><span class="badge {{ k.status }}">{{ k.status }}</span></td>
         <td><span class="mono">{{ k.created_at[:19].replace('T',' ') }}</span></td>
-        <td><span class="mono">{{ k.id }}</span></td>
         <td>
           {% if k.status != 'revoked' %}
           <form method="post" action="{{ url_for('admin_revoke_key') }}">
